@@ -374,3 +374,18 @@ table.data td.cur { background: var(--hl); }
 .gc3d-loading { position:absolute; top:30%; left:10%; width:80%; font-size:16px; line-height:1.8; }
 @media(max-width:800px) { .gc3d-layout { grid-template-columns:minmax(0,1fr); } .gc3d-stage { height:420px; } }
 @media(max-width:450px) { .gc3d-stage { height:360px; } .gc3d > h2 { font-size:21px; } .gc3d-label { font-size:12px; } }
+
+.gc3d-values { display:inline-flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; }
+.gc3d-flow-info { font-family:var(--mono); font-size:14px !important; background:var(--surface-2); padding:10px 12px; border-radius:8px; }
+.gc3d-path-note { color:var(--ok); font-weight:600; }
+.gc3d-timeline { background:var(--surface-2); margin-top:18px; padding:16px; border:1px solid var(--rule); border-radius:10px; }
+.gc3d-process { display:flex; flex-wrap:wrap; gap:8px 20px; list-style:none; padding:0; margin:0 0 14px; font-size:15px; color:var(--muted); }
+.gc3d-process li.active { color:var(--ink); font-weight:700; border-bottom:3px solid var(--orange); }
+.gc3d-timeline > input[type="range"] { width:100%; margin:14px 0; }
+.gc3d-step-note { font-size:16px; line-height:1.8; }
+.gc3d-step-note p { margin:8px 0 0; }
+.gc3d-step-title { margin:0; font-weight:600; font-size:15px; line-height:1.6; }
+.gc3d-step-count { font-family:var(--mono); font-size:14px; }
+.gc3d-path::before { border-color:var(--ok); }
+.gc3d[data-phase="path"] .gc3d-stage, .gc3d[data-phase="send"] .gc3d-stage { outline:2px solid var(--ok); outline-offset:2px; }
+@media(max-width:450px) { .gc3d-timeline { padding:12px; } .gc3d-timeline .controls { gap:8px; } }

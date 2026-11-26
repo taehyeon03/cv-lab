@@ -219,7 +219,7 @@
         ex3d?.update(r, { lambda: lam, sigma: sig, selected: cellSel });
         gG.overlay(r.nlinks.map(([p, q, w]) => ({ type: 'raw', svg: (() => { const y1 = Math.floor(p / 3), x1 = p % 3, y2 = Math.floor(q / 3), x2 = q % 3, cx = (gG.cx(x1) + gG.cx(x2)) / 2, cy = (gG.cy(y1) + gG.cy(y2)) / 2; return `<rect x="${cx - 17}" y="${cy - 8}" width="34" height="16" rx="3" fill="var(--surface)" stroke="var(--rule)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--neg)">${w < 0.0005 ? '0' : w.toFixed(3).replace(/^0/, '')}</text>`; })() })));
         exInfo.replaceChildren(h('dl', { class: 'kv' }, h('dt', {}, `화소 (${y},${x}), 명암 ${v}`), h('dd', {}, sd === 'O' ? '사용자가 O로 지정' : sd === 'B' ? '사용자가 B로 지정' : 'O도 B도 아님'), h('dt', {}, 'w_pS'), h('dd', {}, sd === 'O' ? '100 (아주 큰 값 — 절대 안 잘림)' : sd === 'B' ? '0' : `${lam}·(−ln prob(${v}|배경)) = ${lam}·(−ln ${PB[v]}) = ${t.wS.toFixed(4)}`), h('dt', {}, 'w_pT'), h('dd', {}, sd === 'B' ? '100' : sd === 'O' ? '0' : `${lam}·(−ln prob(${v}|물체)) = ${lam}·(−ln ${PO[v]}) = ${t.wT.toFixed(4)}`), h('dt', {}, '최대 흐름'), h('dd', {}, r.flow.toFixed(4))),
-          h('p', { class: 'caption', html: `화소 사이 숫자는 식 (5.27)의 유사도입니다(σ=${sig}, d=1). λ=1, σ=1일 때 8과 7 사이의 비용은 0.6065입니다. 명암 7인 화소는 S와 4.6052, T와 1.204로 연결됩니다. 슬라이더를 움직이면 위 입체 그림과 계산식도 함께 바뀝니다. 최소 절단 후 S 쪽에 남은 화소는 물체입니다. T 쪽에 남은 화소는 배경입니다.` }));
+          h('p', { class: 'caption', html: `화소 사이 숫자는 식 (5.27)의 유사도입니다(σ=${sig}, d=1). λ=1, σ=1일 때 8과 7 사이의 비용은 0.6065입니다. 명암 7인 화소는 S와 4.6052, T와 1.204로 연결됩니다. 슬라이더를 움직이면 아래 입체 그림과 계산식도 함께 바뀝니다. 최소 절단 후 S 쪽에 남은 화소는 물체입니다. T 쪽에 남은 화소는 배경입니다.` }));
         probBox.replaceChildren(UI.dataTable(['명암', ...PO.map((_, i) => i)], [['prob(·|물체)', ...PO], ['prob(·|배경)', ...PB]]), h('p', { class: 'caption' }, '교재는 명암 7의 확률(0.3, 0.01)만 줍니다. 나머지 칸은 이 실습에서 정한 값입니다 (실제로는 O·B로 표시한 화소의 히스토그램 등으로 구함).'));
       }
       // (3) interactive cut on an image
@@ -248,15 +248,28 @@
       }
       pk = UI.figPicker('moon', () => { seeds2 = null; obj2 = null; show2(); info2.textContent = '빨강(물체 O)과 파랑(배경 B)을 칠해 보세요.'; });
       const brushSeg = UI.segmented([['O', '물체 O (빨강)'], ['B', '배경 B (파랑)'], ['X', '지우개']], brush, v => (brush = v));
-      ex3d = GraphCut3D.mount(root, { image: G52, seeds: SEED, pObj: PO, pBg: PB, onSelect: p => { cellSel = p; drawEx(); } });
+      const lamSl = UI.slider({ label: 'λ', min: 0.1, max: 5, step: 0.1, value: lam, id: 'gc-l', fmt: v => v.toFixed(1), oninput: v => { lam = v; drawEx(); } });
+      const sigSl = UI.slider({ label: 'σ', min: 0.5, max: 4, step: 0.5, value: sig, id: 'gc-s', fmt: v => v.toFixed(1), oninput: v => { sig = v; drawEx(); } });
       root.append(h('div', { class: 'lab' },
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, h('h3', {}, '① 네트워크 흐름과 최소 절단', h('small', {}, '그림 5-20 · 오른쪽 단계 실행기')), h('div', { class: 'row' }, netBox, h('p', { class: 'caption', style: { flex: '1 1 240px' } }, '각 에지의 “흐름/용량”. 용량 7인 S→1 파이프도 그다음 파이프(1→3의 4는 3→T 2와 3→4 1에 막힘)가 받아 주는 만큼만 흐릅니다. 경로를 찾을 때마다 병목만큼 보내고, 더 보낼 경로가 없을 때의 총량이 최대 흐름입니다. 마지막에 S에서 갈 수 있는 쪽(주황)과 없는 쪽(파랑)을 가르는 빨간 점선이 최소 절단.'))),
-          h('div', { class: 'card' }, h('h3', {}, '② 예제 5-2: 3×3 영상', h('small', {}, '칸을 클릭하면 그 화소의 가중치 계산')), h('div', { class: 'controls' }, UI.slider({ label: 'λ', min: 0.1, max: 5, step: 0.1, value: lam, id: 'gc-l', fmt: v => v.toFixed(1), oninput: v => { lam = v; drawEx(); } }), UI.slider({ label: 'σ', min: 0.5, max: 4, step: 0.5, value: sig, id: 'gc-s', fmt: v => v.toFixed(1), oninput: v => { sig = v; drawEx(); } })),
+          h('div', { class: 'card' }, h('h3', {}, '② 예제 5-2: 3×3 영상', h('small', {}, '칸을 클릭하면 그 화소의 가중치 계산')), h('div', { class: 'controls' }, lamSl, sigSl),
             h('div', { class: 'row', style: { marginTop: '8px' } }, gG.el, h('div', { class: 'col', style: { flex: '1 1 300px' } }, exInfo)), probBox),
           h('div', { class: 'card' }, h('h3', {}, '③ 직접 오려 보기', h('small', {}, '알고리즘 5-11 · 그림 5-21의 바오밥 나무처럼')), h('div', { class: 'controls' }, pk.el, brushSeg, UI.slider({ label: 'λ', min: 0, max: 5, step: 0.1, value: lam2, id: 'gc-l2', fmt: v => v.toFixed(1), oninput: v => { lam2 = v; cut2(); } }), UI.slider({ label: 'σ', min: 2, max: 40, step: 1, value: sig2, id: 'gc-s2', oninput: v => { sig2 = v; cut2(); } }), h('button', { class: 'btn', type: 'button', onclick: () => { seeds2 = null; obj2 = null; show2(); } }, '표시 지우기')),
             h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col', style: { flex: '1 1 380px' } }, iv2.el), h('div', { class: 'col', style: { flex: '1 1 220px' } }, info2)))),
         h('div', { class: 'stack' }, st.panel)));
+      ex3d = GraphCut3D.mount(root, {
+        image: G52,
+        seeds: SEED,
+        pObj: PO,
+        pBg: PB,
+        onSelect: p => { cellSel = p; drawEx(); },
+        onParams: ({ lambda, sigma }) => {
+          lam = lambda; sig = sigma;
+          lamSl.set(lam); sigSl.set(sig);
+          drawEx();
+        },
+      });
       drawNet(); drawEx(); show2(); info2.textContent = '빨강(물체 O)과 파랑(배경 B)을 칠해 보세요. 예: “그림 5-3 달”에서 달 위에 빨강, 하늘에 파랑.';
     },
   });
