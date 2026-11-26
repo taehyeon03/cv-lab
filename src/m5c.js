@@ -209,16 +209,17 @@
       const G52 = [[2, 8, 3], [2, 7, 9], [1, 1, 2]], SEED = [[0, 'O', 0], [0, 0, 0], [0, 0, 'B']];
       // the book gives prob(7|object)=0.3 and prob(7|background)=0.01 only; the other entries are filled in for this demo
       const PO = [0.01, 0.01, 0.01, 0.03, 0.01, 0.01, 0.02, 0.3, 0.4, 0.2], PB = [0.05, 0.35, 0.35, 0.15, 0.04, 0.02, 0.01, 0.01, 0.01, 0.01];
-      let lam = 1, sig = 1, cellSel = 4;
+      let lam = 1, sig = 1, cellSel = 4, ex3d;
       const gG = UI.GridView({ rows: 3, cols: 3, cs: 92, fs: 17, label: '예제 5-2', cell: (y, x) => { const r = ex52(), o = r.obj[y][x], sd = SEED[y][x]; const s = { t: G52[y][x], sub: sd || '', bg: o ? 'var(--cell-bg)' : 'color-mix(in srgb, var(--faint) 60%, var(--cell-bg))', title: o ? '물체' : '배경' }; if (y * 3 + x === cellSel) s.cls = 'cur'; if (sd === 'O') s.color = 'var(--bad)'; if (sd === 'B') s.color = 'var(--neg)'; return s; }, onClick: (y, x) => { cellSel = y * 3 + x; drawEx(); } });
       const exInfo = h('div'), probBox = h('div');
       const ex52 = () => SEG.graphCutImage(G52, SEED, { lambda: lam, sigma: sig, pObj: v => PO[v], pBg: v => PB[v] });
       function drawEx() {
         gG.draw();
         const r = ex52(), t = r.tlinks[cellSel], y = Math.floor(cellSel / 3), x = cellSel % 3, v = G52[y][x], sd = SEED[y][x];
+        ex3d?.update(r, { lambda: lam, sigma: sig, selected: cellSel });
         gG.overlay(r.nlinks.map(([p, q, w]) => ({ type: 'raw', svg: (() => { const y1 = Math.floor(p / 3), x1 = p % 3, y2 = Math.floor(q / 3), x2 = q % 3, cx = (gG.cx(x1) + gG.cx(x2)) / 2, cy = (gG.cy(y1) + gG.cy(y2)) / 2; return `<rect x="${cx - 17}" y="${cy - 8}" width="34" height="16" rx="3" fill="var(--surface)" stroke="var(--rule)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--neg)">${w < 0.0005 ? '0' : w.toFixed(3).replace(/^0/, '')}</text>`; })() })));
         exInfo.replaceChildren(h('dl', { class: 'kv' }, h('dt', {}, `화소 (${y},${x}), 명암 ${v}`), h('dd', {}, sd === 'O' ? '사용자가 O로 지정' : sd === 'B' ? '사용자가 B로 지정' : 'O도 B도 아님'), h('dt', {}, 'w_pS'), h('dd', {}, sd === 'O' ? '100 (아주 큰 값 — 절대 안 잘림)' : sd === 'B' ? '0' : `${lam}·(−ln prob(${v}|배경)) = ${lam}·(−ln ${PB[v]}) = ${t.wS.toFixed(4)}`), h('dt', {}, 'w_pT'), h('dd', {}, sd === 'B' ? '100' : sd === 'O' ? '0' : `${lam}·(−ln prob(${v}|물체)) = ${lam}·(−ln ${PO[v]}) = ${t.wT.toFixed(4)}`), h('dt', {}, '최대 흐름'), h('dd', {}, r.flow.toFixed(4))),
-          h('p', { class: 'caption', html: `화소 사이 숫자는 식 (5.27) 유사도(σ=${sig}, d=1): 8과 7이면 e<sup>−1/2</sup> = 0.6065, 2와 8이면 거의 0. 가운데 화소(7)는 S와 4.6052, T와 1.204로 이어져 있어 <b>T 쪽 에지가 잘릴</b> 가능성이 높습니다. 결과(흰 칸 = 물체, 회색 = 배경)는 그림 5-22와 같습니다. 모든 화소는 절단 후 S 또는 T 하나에만 연결되어 남습니다.` }));
+          h('p', { class: 'caption', html: `화소 사이 숫자는 식 (5.27)의 유사도입니다(σ=${sig}, d=1). λ=1, σ=1일 때 8과 7 사이의 비용은 0.6065입니다. 명암 7인 화소는 S와 4.6052, T와 1.204로 연결됩니다. 슬라이더를 움직이면 위 입체 그림과 계산식도 함께 바뀝니다. 최소 절단 후 S 쪽에 남은 화소는 물체입니다. T 쪽에 남은 화소는 배경입니다.` }));
         probBox.replaceChildren(UI.dataTable(['명암', ...PO.map((_, i) => i)], [['prob(·|물체)', ...PO], ['prob(·|배경)', ...PB]]), h('p', { class: 'caption' }, '교재는 명암 7의 확률(0.3, 0.01)만 줍니다. 나머지 칸은 이 실습에서 정한 값입니다 (실제로는 O·B로 표시한 화소의 히스토그램 등으로 구함).'));
       }
       // (3) interactive cut on an image
@@ -247,6 +248,7 @@
       }
       pk = UI.figPicker('moon', () => { seeds2 = null; obj2 = null; show2(); info2.textContent = '빨강(물체 O)과 파랑(배경 B)을 칠해 보세요.'; });
       const brushSeg = UI.segmented([['O', '물체 O (빨강)'], ['B', '배경 B (파랑)'], ['X', '지우개']], brush, v => (brush = v));
+      ex3d = GraphCut3D.mount(root, { image: G52, seeds: SEED, pObj: PO, pBg: PB, onSelect: p => { cellSel = p; drawEx(); } });
       root.append(h('div', { class: 'lab' },
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, h('h3', {}, '① 네트워크 흐름과 최소 절단', h('small', {}, '그림 5-20 · 오른쪽 단계 실행기')), h('div', { class: 'row' }, netBox, h('p', { class: 'caption', style: { flex: '1 1 240px' } }, '각 에지의 “흐름/용량”. 용량 7인 S→1 파이프도 그다음 파이프(1→3의 4는 3→T 2와 3→4 1에 막힘)가 받아 주는 만큼만 흐릅니다. 경로를 찾을 때마다 병목만큼 보내고, 더 보낼 경로가 없을 때의 총량이 최대 흐름입니다. 마지막에 S에서 갈 수 있는 쪽(주황)과 없는 쪽(파랑)을 가르는 빨간 점선이 최소 절단.'))),

@@ -8,7 +8,7 @@ mkdir -p dist
   echo '<style>'; cat src/style.css; echo '</style>'
   cat src/shell_body.html
   echo '<script>'
-  for f in fig4 fig5 lib lib5 ui easy app m2a m2b m3a m3b m4a m4b m5a m5b m5c quiz; do cat "src/$f.js"; echo; done
+  for f in fig4 fig5 lib lib5 ui easy app m2a m2b m3a m3b m4a m4b m5a m5b graphcut3d m5c quiz; do cat "src/$f.js"; echo; done
   echo 'APP.start();'
   echo '</script>'
 } > dist/cv-lab.html
@@ -21,4 +21,7 @@ mkdir -p docs
   sed -n '/<\/style>/,$p' dist/cv-lab.html | tail -n +2
   echo '</body></html>'
 } > docs/index.html
+mkdir -p docs/vendor dist/vendor
+cp src/vendor/* docs/vendor/
+cp src/vendor/* dist/vendor/
 echo "built dist/cv-lab.html ($(wc -c < dist/cv-lab.html) bytes)"
