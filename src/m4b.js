@@ -241,6 +241,8 @@
           [R`$$(y,x)=(y'\times2^{o},\ x'\times2^{o}),\qquad s=1.6\times2^{\frac{o+i'}{3}}$$`, '식 (4.21)'],
         ],
       });
+      const walkthrough = Sift3D.mount();
+      root.insertBefore(walkthrough.panel, root.querySelector('.formula-card'));
       let nOct = 2, thr = 0.03, edge = false, sel = 0, frame = null, P = null, K = null, T = 0;
       const pyr = h('div'), iv = UI.FeatView({ width: 560, onClick: (y, x) => { if (!K.length) return; let b = 0, bd = Infinity; K.forEach((k, i) => { const d = (k.Y - y) ** 2 + (k.X - x) ** 2; if (d < bd) { bd = d; b = i; } }); sel = b; kpSel.value = String(b); steps(); } });
       const kpSel = h('select', { 'aria-label': '키포인트' }); kpSel.addEventListener('change', () => { sel = +kpSel.value; steps(); });
@@ -341,8 +343,10 @@
         h('p', { class: 'caption' }, 'DoG ≈ (k−1)σ²∇²L. 여기서 L은 σ로 흐리게 만든 영상입니다. 이 페이지는 더 흐린 영상에서 덜 흐린 영상을 빼므로 밝은 블롭 중심은 음수가 될 수 있습니다.'),
         h('p', {}, 'SIFT는 DoG 영상에서 위치와 스케일의 이웃 26개를 비교합니다. 모두보다 크거나 모두보다 작은 점을 특징점의 후보로 삼습니다. 이후 대비가 낮은 후보 등을 걸러냅니다.'));
       updateComposition();
-      root.append(explanation);
-      root.append(h('div', { class: 'lab wide-code' },
+      const legacy = h('details', { class: 'sift-legacy' }, h('summary', {}, '기존 실습 펼치기 · 교재 영상, 의사 코드, 가우시안 합성 계산'));
+      legacy.append(explanation);
+      root.append(legacy);
+      legacy.append(h('div', { class: 'lab wide-code' },
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, h('div', { class: 'controls' }, pk.el, UI.slider({ label: '옥타브 수', min: 1, max: 3, step: 1, value: nOct, id: 'sf-o', oninput: v => { nOct = v; compute(); } }), UI.slider({ label: '대비 임계값 |DOG|', min: 0, max: 0.1, step: 0.005, value: thr, id: 'sf-t', fmt: v => v.toFixed(3), oninput: v => { thr = v; compute(); } }),
             h('span', { class: 'ctl' }, (() => { const c = h('input', { type: 'checkbox', id: 'sf-e' }); c.addEventListener('change', () => { edge = c.checked; compute(); }); return c; })(), h('label', { for: 'sf-e' }, '에지 응답 제거 (r=10, Lowe 2004)'))),
