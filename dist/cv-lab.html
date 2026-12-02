@@ -270,11 +270,13 @@ table.data td.cur { background: var(--hl); }
 .cf-row .goal { font-size: 13.5px; }
 .cf-row .how { font-size: 12.5px; color: var(--muted); }
 .flow5-why { margin: 0 0 16px; padding: 12px 16px; }
-.flow5 { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.flow5 a { display: grid; gap: 0; text-decoration: none; color: var(--muted); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; line-height: 1.3; background: var(--surface-2); }
-.flow5 a small { font-size: 10.5px; color: var(--faint); }
-.flow5 a.on { border-color: var(--orange); color: var(--ink); background: color-mix(in srgb, var(--orange) 12%, var(--surface)); }
-.flow5 a.on small { color: var(--orange); }
+.flow5 { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 12px; }
+.flow5-grp { display: grid; gap: 3px; }
+.flow5-grp > small { font-size: 11px; color: var(--faint); padding-left: 2px; }
+.flow5-grp.on > small { color: var(--orange); font-weight: 600; }
+.flow5-grp > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.flow5 a { text-decoration: none; color: var(--muted); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 9px; font-size: 12.5px; line-height: 1.3; background: var(--surface-2); white-space: nowrap; }
+.flow5 a.on { border-color: var(--orange); color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--orange) 12%, var(--surface)); }
 .flow5 a:hover { border-color: var(--focus); }
 .flow5-why dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 13.5px; }
 .flow5-why dt { color: var(--muted); font-weight: 600; white-space: nowrap; }
@@ -513,6 +515,25 @@ table.data td.cur { background: var(--hl); }
 .surfanim-beats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .surfanim-beats .sift3d-tab { font-size: 13px; padding: 6px 9px; }
 .surfanim .sift3d-camera { flex-wrap: wrap; }
+
+/* k-means by hand: exam-style distance table */
+.kmh { margin: 0 0 18px; }
+.kmh-given { background: var(--surface-2); padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+.kmh-round { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
+.kmh-round h4 { margin: 0 0 8px; }
+.kmh-scroll { overflow-x: auto; }
+.kmh-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kmh-table th, .kmh-table td { border: 1px solid var(--rule); padding: 4px 8px; text-align: center; }
+.kmh-table thead th { background: var(--surface-2); font-weight: 600; font-size: 13px; }
+.kmh-table thead small { display: block; font-weight: 400; color: var(--muted); }
+.kmh-table tbody th { background: var(--surface-2); }
+.kmh-in { width: 64px; font: inherit; text-align: center; padding: 3px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); color: var(--ink); }
+.kmh-in.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
+.kmh-in.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+.kmh-msg { min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
+.kmh-upd { margin-top: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 6px; }
+.kmh-upd > p { margin: 0 0 6px; font-weight: 600; }
+.kmh-next { display: grid; gap: 6px; margin-bottom: 8px; font-size: 14px; }
 </style>
 <div class="app">
   <nav class="rail" id="rail" aria-label="단원 목록">
@@ -7656,21 +7677,108 @@ if (typeof module !== 'undefined') module.exports = SurfAnim;
   });
 })();
 
+// Hand-solvable 1-D k-means: fill the distance table, assign, update centres, repeat until assignments stop changing.
+const KMHand = (() => {
+  // Each bank entry is checked by tests: integer points, no distance ties, at most 3 assignment rounds.
+  const BANK = [
+    { name: '문제 1', X: [2, 3, 4, 10, 11, 12], Z: [3, 4] },
+    { name: '문제 2', X: [2, 4, 5, 6, 14, 16], Z: [4, 5] },
+    { name: '문제 3', X: [1, 2, 6, 7, 8, 13], Z: [1, 2] },
+    { name: '문제 4 (k = 3)', X: [1, 3, 8, 9, 10, 20, 22], Z: [1, 9, 22] },
+  ];
+  const fmt = v => String(Number(v.toFixed(4)));
+  // rounds[t] = { Z, dist[i][j], assign[i], next (means), done }
+  function solve(X, Z0) {
+    const rounds = [];
+    let Z = Z0.slice(), prev = null;
+    for (let t = 0; t < 10; t++) {
+      const dist = X.map(x => Z.map(z => Math.abs(x - z)));
+      const assign = dist.map(r => r.indexOf(Math.min(...r)));
+      const done = !!prev && assign.every((a, i) => a === prev[i]);
+      const next = Z.map((z, j) => { const s = X.filter((_, i) => assign[i] === j); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : z; });
+      rounds.push({ Z, dist, assign, next, done });
+      if (done) break;
+      prev = assign; Z = next;
+    }
+    return rounds;
+  }
+  const hasTie = rounds => rounds.some(r => r.dist.some(d => { const m = Math.min(...d); return d.filter(v => Math.abs(v - m) < 1e-9).length > 1; }));
+  // accepts 9.25, 37/4, |3-2| style plain numbers
+  function parse(s) {
+    const t = String(s).trim().replace(/\s/g, '');
+    if (!t) return NaN;
+    const m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    return m ? +m[1] / +m[2] : Number(t);
+  }
+  const same = (a, b) => Math.abs(a - b) < 1e-6;
+  function mount() {
+    const { h } = UI;
+    let p = 0, model, shown;
+    const body = h('div');
+    const pick = UI.select(BANK.map((b, i) => [String(i), b.name]), '0', v => { p = +v; reset(); }, 'kmh-pick');
+    const panel = h('div', { class: 'card kmh' },
+      h('h3', {}, '손으로 풀기: 1차원 k-means 표', h('small', {}, '시험처럼 표를 채우고 채점')),
+      h('p', { class: 'caption' }, '거리 |x − z|를 칸에 쓰고, 더 가까운 중심 번호를 배정 칸에 쓰세요. 채점이 맞으면 새 중심(배정된 점들의 평균)을 구하고 다음 회차로 넘어갑니다. 분수(37/4)나 소수(9.25) 모두 됩니다.'),
+      h('div', { class: 'controls' }, UI.labeled('문제', pick)), body);
+    function reset() { const b = BANK[p]; model = { ...b, rounds: solve(b.X, b.Z) }; shown = 1; render(); }
+    function roundTable(r, t) {
+      const k = r.Z.length, inputs = [];
+      const cell = (ans, label) => { const el = h('input', { class: 'kmh-in', inputmode: 'decimal', 'aria-label': label, autocomplete: 'off' }); inputs.push({ el, ans }); return h('td', {}, el); };
+      const head = h('tr', {}, h('th', {}, 'x'), ...r.Z.map((z, j) => h('th', {}, `|x − z${j + 1}|`, h('small', {}, ` z${j + 1} = ${fmt(z)}`))), h('th', {}, '배정'));
+      const rows = model.X.map((x, i) => h('tr', {}, h('th', {}, String(x)), ...r.dist[i].map((d, j) => cell(d, `x=${x}, z${j + 1}까지 거리`)), cell(r.assign[i] + 1, `x=${x} 배정 번호`)));
+      const msg = h('p', { class: 'kmh-msg', 'aria-live': 'polite' });
+      const upd = h('div', { class: 'kmh-upd', hidden: true });
+      const nextInputs = r.next.map((z, j) => { const el = h('input', { class: 'kmh-in', inputmode: 'decimal', 'aria-label': `새 z${j + 1}` }); return { el, ans: z, j }; });
+      const updMsg = h('p', { class: 'kmh-msg', 'aria-live': 'polite' });
+      const grade = list => { let ok = 0; list.forEach(({ el, ans }) => { const good = same(parse(el.value), ans); el.classList.toggle('ok', good); el.classList.toggle('bad', !good); ok += good; }); return ok === list.length; };
+      const reveal = list => list.forEach(({ el, ans }) => { el.value = fmt(ans); el.classList.add('ok'); el.classList.remove('bad'); });
+      const prevAssign = t ? model.rounds[t - 1].assign : null;
+      function afterTable() {
+        if (r.done) {
+          msg.innerHTML = `<b>배정이 앞 회차와 같습니다 → 수렴, 종료.</b> 최종 중심: ${r.Z.map((z, j) => `z${j + 1} = ${fmt(z)}`).join(', ')}`;
+          return;
+        }
+        const changed = prevAssign ? model.X.filter((_, i) => r.assign[i] !== prevAssign[i]) : null;
+        msg.innerHTML = prevAssign ? `배정이 바뀐 점: <b>${changed.join(', ')}</b> → 아직 수렴하지 않았으니 중심을 다시 구합니다.` : '첫 배정입니다. 이제 각 군집의 평균으로 중심을 옮깁니다.';
+        upd.hidden = false;
+      }
+      const check = h('button', { class: 'btn primary', type: 'button', onclick: () => { if (grade(inputs)) afterTable(); else msg.textContent = '빨간 칸을 다시 확인하세요. 거리는 절댓값, 배정은 더 가까운 중심의 번호입니다.'; } }, '채점');
+      const show = h('button', { class: 'btn', type: 'button', onclick: () => { reveal(inputs); afterTable(); } }, '정답 보기');
+      const groups = r.Z.map((_, j) => model.X.filter((_, i) => r.assign[i] === j));
+      upd.append(h('p', {}, '새 중심 = 배정된 점들의 평균'),
+        h('div', { class: 'kmh-next' }, ...nextInputs.map(({ el, j }) => h('label', {}, `z${j + 1} = (${groups[j].join(' + ')}) / ${groups[j].length} = `, el))),
+        h('div', { class: 'controls' },
+          h('button', { class: 'btn primary', type: 'button', onclick: () => { if (grade(nextInputs)) { updMsg.textContent = '맞았습니다. 다음 회차 표가 열렸습니다.'; advance(t); } else updMsg.textContent = '평균을 다시 계산해 보세요. 배정된 점들만 더해서 개수로 나눕니다.'; } }, '중심 채점'),
+          h('button', { class: 'btn', type: 'button', onclick: () => { reveal(nextInputs); advance(t); } }, '정답 보기')), updMsg);
+      return h('section', { class: 'kmh-round' }, h('h4', {}, `${t + 1}회차`), h('div', { class: 'kmh-scroll' }, h('table', { class: 'kmh-table' }, h('thead', {}, head), h('tbody', {}, rows))), h('div', { class: 'controls' }, check, show), msg, upd);
+    }
+    // open the next round below without wiping what was typed in earlier rounds
+    function advance(t) { if (shown === t + 1 && t + 1 < model.rounds.length) { shown++; body.append(roundTable(model.rounds[t + 1], t + 1)); } }
+    function render() {
+      const b = model;
+      body.replaceChildren(h('p', { class: 'kmh-given mono' }, `점: ${b.X.join(', ')}    k = ${b.Z.length}    초기 중심: ${b.Z.map((z, j) => `z${j + 1} = ${z}`).join(', ')}`),
+        ...b.rounds.slice(0, shown).map((r, t) => roundTable(r, t)));
+    }
+    reset();
+    return { panel };
+  }
+  return { BANK, solve, hasTie, parse, mount };
+})();
+if (typeof module !== 'undefined') module.exports = KMHand;
+
 // Chapter 5 modules, part A: shared flow strip, 5.1 principle, 5.2 thresholding / k-means / split-merge
 const SEG5UI = (() => {
   const { h } = UI;
-  const STAGES = [
-    ['5.1', '원리', 'seg51', '분할이란?'],
-    ['5.2', '전통적 방법', 'otsu2', '단순한 규칙'],
-    ['5.3', '그래프', 'graph53', '전역 최적화'],
-    ['5.4', '민시프트', 'meanshift', '밀도 기반 군집화'],
-    ['5.5', '워터셰드', 'watershed', '유역 기반 분할'],
-    ['5.6', '대화식', 'snake', '사용자 개입'],
-    ['5.7', '선택', 'segcmp', '비교·평가'],
-  ];
+  // Section groups of chapter 5; each algorithm page (same list as the sidebar and pager) sits in one.
+  const GROUPS = { '5.1': '분할이란?', '5.2': '단순한 규칙', '5.3': '그래프 · 전역 최적화', '5.4': '밀도 기반 군집화', '5.5': '유역 기반 분할', '5.6': '사용자 개입', '5.7': '비교·평가' };
+  const SHORT = { seg51: '원리', otsu2: '오츄·적응적 임계화', kmeans: 'k-means', splitmerge: '분할합병', graph53: '그래프 표현', mst: '최소 신장트리', ncut: '정규화 절단', meanshift: '민시프트', watershed: '워터셰드', snake: '스네이크', graphcut: '그래프 절단', segcmp: '선택·정리' };
   // where this page sits in the chapter, what problem of the previous step it answers, and what comes next
-  function flow(root, stage, { prev, idea, next }) {
-    const strip = h('div', { class: 'flow5' }, STAGES.map(([n, t, id, grp]) => h('a', { href: '#' + id, class: n === stage ? 'on' : '' }, h('small', {}, grp), h('b', {}, `${n} ${t}`))));
+  function flow(root, m, { prev, idea, next }) {
+    const pages = APP.mods.filter(x => x.ch === '5'), groups = new Map();
+    for (const x of pages) { const sec = x.num.split('.').slice(0, 2).join('.'); if (!groups.has(sec)) groups.set(sec, []); groups.get(sec).push(x); }
+    const strip = h('nav', { class: 'flow5', 'aria-label': '5장 알고리즘 순서' }, [...groups].map(([sec, list]) => h('div', { class: 'flow5-grp' + (list.includes(m) ? ' on' : '') },
+      h('small', {}, `${sec} ${GROUPS[sec] || ''}`),
+      h('div', {}, list.map(x => h('a', { href: '#' + x.id, class: x === m ? 'on' : '', 'aria-current': x === m ? 'page' : null }, `${x.num} ${SHORT[x.id] || x.title}`))))));
     const rows = [prev && ['앞 방법의 한계', prev], idea && ['이 방법의 핵심', idea], next && ['다음으로', next]].filter(Boolean);
     const card = h('div', { class: 'card flow5-why' }, strip, h('dl', {}, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { html: v })])));
     const after = root.querySelector('.formula-card') || root.querySelector('.lead');
@@ -7689,7 +7797,7 @@ const SEG5UI = (() => {
   // thin black boundary over an RGB image wherever the label changes
   function withBorders(rgb, lab) { return rgb.map((r, y) => r.map((c, x) => ((x + 1 < r.length && lab[y][x + 1] !== lab[y][x]) || (y + 1 < rgb.length && lab[y + 1][x] !== lab[y][x]) ? [20, 20, 20] : c))); }
   const nRegions = lab => new Set(lab.flat()).size;
-  return { STAGES, flow, palette, labelRGB, withBorders, nRegions };
+  return { flow, palette, labelRGB, withBorders, nRegions };
 })();
 
 (() => {
@@ -7706,7 +7814,7 @@ const SEG5UI = (() => {
         lead: '영상 분할은 영상을 <b>의미 있는 영역</b>으로 나누는 일입니다. 식 (5.1)은 좋은 분할의 네 조건(겹치지 않음·전체를 덮음·영역 안은 동질·이웃 영역은 다름)을 적지만, 반드시 지켜야 하는 규칙이라기보다 <b>개념을 설명하는</b> 식입니다. 아래 격자에 영역 번호를 칠해 보면서 네 조건과 <b>저분할·과분할</b>이 어떻게 판정되는지 확인하세요.',
         formulas: [[R`$$\bigcup_{i=1}^{n} r_i = f,\quad r_i\cap r_j=\emptyset\ (i\ne j),\quad Q(r_i)=\text{참},\quad Q(r_i\cup r_j)=\text{거짓}\ (r_i,r_j\text{ 이웃})$$`, '식 (5.1)']],
       });
-      SEG5UI.flow(root, '5.1', { idea: '무엇이 “좋은 분할”인지 정의하는 단계입니다. 동질성 Q(·)를 얼마나 엄격하게 보느냐에 따라 저분할과 과분할 사이에서 정답이 달라집니다.', next: '5.2의 임계화·군집화·분할합병은 이 Q(·)를 아주 단순한 규칙(명암 구간, 색 거리, 최댓값−최솟값)으로 정합니다.' });
+      SEG5UI.flow(root, m, { idea: '무엇이 “좋은 분할”인지 정의하는 단계입니다. 동질성 Q(·)를 얼마나 엄격하게 보느냐에 따라 저분할과 과분할 사이에서 정답이 달라집니다.', next: '5.2의 임계화·군집화·분할합병은 이 Q(·)를 아주 단순한 규칙(명암 구간, 색 거리, 최댓값−최솟값)으로 정합니다.' });
       // 8×8 toy image: background, a bright square, a dark bar and a mid-grey patch
       const IMG = [[1, 1, 1, 1, 1, 1, 2, 2], [1, 8, 8, 8, 1, 1, 2, 2], [1, 8, 9, 8, 1, 1, 1, 1], [1, 8, 8, 8, 1, 4, 4, 1], [1, 1, 1, 1, 1, 4, 5, 1], [0, 0, 0, 0, 1, 1, 1, 1], [0, 0, 0, 0, 1, 7, 7, 7], [1, 1, 1, 1, 1, 7, 6, 7]];
       const PRE = {
@@ -7774,7 +7882,7 @@ const SEG5UI = (() => {
           [R`$$b(j,i)=\begin{cases}1,&f(j,i)\ge t(j,i)\\0,&\text{그렇지 않으면}\end{cases}$$`, '식 (5.4) 적응적 임계화'],
         ],
       });
-      SEG5UI.flow(root, '5.2', { prev: '2장의 이진화(오츄)는 물체가 둘(물체/배경)일 때만 맞습니다.', idea: '임계값을 둘로 늘려 세 부류로 나누고, 부류간 분산 v<sub>between</sub>이 최대인 (t₁, t₂)를 <b>전수 조사</b>로 찾습니다.', next: '영상 전체에 임계값 한두 개만 쓰는 전역 방법이라 지역마다 밝기가 다르면 실패합니다(그림 5-4) → 적응적 임계화, 그리고 색을 쓰는 군집화(5.2.2).' });
+      SEG5UI.flow(root, m, { prev: '2장의 이진화(오츄)는 물체가 둘(물체/배경)일 때만 맞습니다.', idea: '임계값을 둘로 늘려 세 부류로 나누고, 부류간 분산 v<sub>between</sub>이 최대인 (t₁, t₂)를 <b>전수 조사</b>로 찾습니다.', next: '영상 전체에 임계값 한두 개만 쓰는 전역 방법이라 지역마다 밝기가 다르면 실패합니다(그림 5-4) → 적응적 임계화, 그리고 색을 쓰는 군집화(5.2.2).' });
       const L = 8;
       let hist = [3, 6, 2, 1, 4, 7, 2, 5], frame = null;
       const CODE = ['[알고리즘 2-1]로 정규 히스토그램 ĥ을 만든다.', 'for(t1=1 to L-3)', '  for(t2=t1+1 to L-2)', '    식 (5.2)로 v_between(t1,t2)를 계산한다.', '가장 큰 v_between의 (t1,t2)를 (t̂1,t̂2)로 취한다.', '(t̂1,t̂2)로 f를 삼진화하여 g를 만든다.'];
@@ -7852,7 +7960,7 @@ const SEG5UI = (() => {
         lead: '컬러 화소를 RGB 공간의 점으로 옮기면 색이 비슷한 화소끼리 가까이 모입니다(그림 5-5). <b>k-means</b>는 ① 모든 점을 가장 가까운 중심에 배정하고 ② 각 중심을 배정된 점들의 평균으로 옮기기를, 배정이 바뀌지 않을 때까지 반복합니다. 아래의 12개 화소로 계산을 따라간 뒤 해바라기 영상에 적용해 보세요.',
         formulas: [[R`$$\text{배정: } c(\mathbf{x}_i)=\underset{j}{\operatorname{argmin}}\ \|\mathbf{x}_i-\mathbf{z}_j\|^2,\qquad \text{갱신: } \mathbf{z}_j=\frac{1}{|X_j|}\sum_{\mathbf{x}\in X_j}\mathbf{x}$$`, '알고리즘 5-2 (6·8행)']],
       });
-      SEG5UI.flow(root, '5.2', { prev: '명암 임계화는 명암 하나만 보고, 구간도 직접 나눠야 했습니다.', idea: '컬러 (r, g, b)를 3차원 점으로 보고 <b>가까운 점끼리 묶습니다</b>. 군집 수 k는 사람이 정합니다.', next: '색만 보고 화소의 <b>위치(지리적 근접성)는 무시</b>하므로 결과가 자글자글합니다(그림 5-6) → 위치까지 쓰는 그래프 방법(5.3)과 민시프트(5.4).' });
+      SEG5UI.flow(root, m, { prev: '명암 임계화는 명암 하나만 보고, 구간도 직접 나눠야 했습니다.', idea: '컬러 (r, g, b)를 3차원 점으로 보고 <b>가까운 점끼리 묶습니다</b>. 군집 수 k는 사람이 정합니다.', next: '색만 보고 화소의 <b>위치(지리적 근접성)는 무시</b>하므로 결과가 자글자글합니다(그림 5-6) → 위치까지 쓰는 그래프 방법(5.3)과 민시프트(5.4).' });
       // twelve colour pixels (r, g, b) in a 3×4 image
       const PIX = [[[220, 40, 30], [210, 60, 40], [40, 200, 60], [60, 190, 50]], [[230, 70, 50], [50, 60, 200], [40, 180, 70], [30, 40, 210]], [[200, 50, 60], [60, 70, 190], [45, 50, 220], [70, 210, 80]]];
       // default centres: one red, one green, one blue pixel (x1, x3, x6) so the first run already gives a sensible split
@@ -7916,6 +8024,7 @@ const SEG5UI = (() => {
             h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col', style: { flex: '1 1 340px' } }, ivA.el), h('div', { class: 'col', style: { flex: '1 1 340px' } }, ivB.el)), info)),
         h('div', { class: 'stack' }, st.panel)));
       rebuild(0); real();
+      root.querySelector('.lab').before(KMHand.mount().panel);
     },
   });
 
@@ -7929,7 +8038,7 @@ const SEG5UI = (() => {
         lead: '영역 r이 균일하지 않으면(Q(r) 거짓) <b>네 개로 나누기</b>를 반복하고, 그 결과를 <b>4진 트리</b>로 표현합니다. 그러면 원래 한 물체인 곳도 블록 경계에서 잘려 과분할되므로, 이웃한 두 영역을 합쳐도 Q가 참이면 <b>합병</b>합니다. 그림 5-7의 8×8 이진 영상으로 따라가 보세요. 자식 순서는 교재처럼 1 = 오른쪽 위, 2 = 오른쪽 아래, 3 = 왼쪽 아래, 4 = 왼쪽 위입니다.',
         formulas: [[R`$$Q(r)=\begin{cases}\text{참},&\max_{r}f-\min_{r}f\le T\\\text{거짓},&\text{그렇지 않으면}\end{cases}$$`, '이 실습의 조건 함수 (이진 영상이면 T=0: “모두 같은 값”)']],
       });
-      SEG5UI.flow(root, '5.2', { prev: '임계화·군집화는 화소를 하나씩 따로 판정했습니다.', idea: '<b>영역 단위</b>로 “균일한가?”를 묻고, 아니면 나누고(분할) 비슷하면 합칩니다(합병).', next: '이진 영상은 Q가 명확하지만, 명암·컬러 자연 영상에서 늘 맞는 규칙 Q(·) 하나를 만들 수는 없습니다 → 5.3부터는 규칙 대신 <b>전역 최적화</b>.' });
+      SEG5UI.flow(root, m, { prev: '임계화·군집화는 화소를 하나씩 따로 판정했습니다.', idea: '<b>영역 단위</b>로 “균일한가?”를 묻고, 아니면 나누고(분할) 비슷하면 합칩니다(합병).', next: '이진 영상은 Q가 명확하지만, 명암·컬러 자연 영상에서 늘 맞는 규칙 Q(·) 하나를 만들 수는 없습니다 → 5.3부터는 규칙 대신 <b>전역 최적화</b>.' });
       let f = FIG57.map(r => r.slice()), T = 0, s = 1, frame = null, res = null;
       const CODE = ['split(f);   // 분할', 'while(TRUE) {   // 합병', '  for(모든 이웃한 영역 쌍 r_i와 r_j에 대해)', '    if(Q(r_i ∪ r_j)) r_i와 r_j를 합병하라.', '  3~4행에서 변화가 없으면 break;', '}', '', 'function split(r) {', '  if((not Q(r)) and (r의 넓이 > s)) {', '    r을 네 개의 4분 영상 r_i, 1≤i≤4로 나눈다.', '    for(i=1 to 4) split(r_i);', '  }', '}'];
       const st = UI.Stepper({ code: CODE, title: '알고리즘 5-3 분할합병', render: fr => { frame = fr; draw(); } });
@@ -8023,7 +8132,7 @@ const SEG5UI = (() => {
         lead: '영상을 <b>그래프 G = (V, E)</b>로 바꿉니다. 화소 하나가 노드 하나이고, 거리 r 이내의 화소 쌍만 에지로 잇습니다. 에지 가중치는 <b>거리</b> d(명암 차이, 작을수록 비슷) 또는 <b>유사도</b> s = e<sup>−d</sup>(클수록 비슷)입니다. 예제 5-1의 5×5 영상(10단계 명암, r=1 → 4-이웃)을 그래프와 인접 행렬로 바꿔 보세요. 격자의 숫자를 클릭해 바꾸면 가중치가 다시 계산됩니다.',
         formulas: [[R`$$d_{pq}=\begin{cases}|f(v_p)-f(v_q)|,&v_q\in Neigh(v_p)\\\infty,&\text{그렇지 않으면}\end{cases}\qquad s_{pq}=\begin{cases}e^{-d_{pq}},&v_q\in Neigh(v_p)\\0,&\text{그렇지 않으면}\end{cases}$$`, '식 (5.5)  (‖x(v_q)−x(v_p)‖ ≤ r 이면 이웃)']],
       });
-      SEG5UI.flow(root, '5.3', { prev: '5.2의 방법은 화소나 블록 하나하나를 규칙으로 판정해 <b>지역 정보</b>만 썼습니다(그림 5-2의 딜레마).', idea: '영상 전체를 하나의 그래프로 보고, 분할을 “어느 에지를 자를까”라는 <b>전역 최적화 문제</b>로 바꿉니다. 비슷한 노드 쌍은 같은 연결요소, 다른 쌍은 다른 연결요소가 될 <b>가능성이 높다</b>고 봅니다.', next: '목적 함수와 탐색 알고리즘을 어떻게 정하느냐로 갈립니다 → 최소 신장트리(5.3.1), 정규화 절단(5.3.2).' });
+      SEG5UI.flow(root, m, { prev: '5.2의 방법은 화소나 블록 하나하나를 규칙으로 판정해 <b>지역 정보</b>만 썼습니다(그림 5-2의 딜레마).', idea: '영상 전체를 하나의 그래프로 보고, 분할을 “어느 에지를 자를까”라는 <b>전역 최적화 문제</b>로 바꿉니다. 비슷한 노드 쌍은 같은 연결요소, 다른 쌍은 다른 연결요소가 될 <b>가능성이 높다</b>고 봅니다.', next: '목적 함수와 탐색 알고리즘을 어떻게 정하느냐로 갈립니다 → 최소 신장트리(5.3.1), 정규화 절단(5.3.2).' });
       let f = F58.map(r => r.slice()), nb = 4, wmode = 'd', sel = null;
       const G = UI.GridView({ rows: 5, cols: 5, cs: 64, fs: 15, label: '5×5 영상', cell: (y, x) => ({ t: f[y][x], sub: vName(y * 5 + x), cls: sel === y * 5 + x ? 'cur' : '' }), onClick: (y, x, e) => { if (e.shiftKey) { f[y][x] = (f[y][x] + 1) % 10; } else sel = sel === y * 5 + x ? null : y * 5 + x; draw(); } });
       const matBox = h('div', { style: { overflowX: 'auto' } }), info = h('div');
@@ -8059,7 +8168,7 @@ const SEG5UI = (() => {
           [R`$$D(C_i,C_j)=\big[\,diff(C_i,C_j)>mult\_intra(C_i,C_j)\,\big],\quad diff=\min_{v_p\in C_i,v_q\in C_j}w_{pq}$$`, '식 (5.8)(5.9)'],
         ],
       });
-      SEG5UI.flow(root, '5.3', { prev: '5.3 그래프 표현까지는 “어디를 자를 가능성이 높은가”만 말해 줍니다.', idea: '목적 함수 = 모든 이웃 쌍에서 D가 참(거칠지도 세밀하지도 않음). 탐색 = 에지를 정렬해 <b>작은 것부터 한 번씩만</b> 보는 탐욕 알고리즘(O(n)에 가까움).', next: '탐욕적으로 합치기만 하는 대신, 자를 선 전체의 비용을 재는 목적 함수(cut·ncut)를 세우고 최적해를 찾는 방법 → 5.3.2 정규화 절단.' });
+      SEG5UI.flow(root, m, { prev: '5.3 그래프 표현까지는 “어디를 자를 가능성이 높은가”만 말해 줍니다.', idea: '목적 함수 = 모든 이웃 쌍에서 D가 참(거칠지도 세밀하지도 않음). 탐색 = 에지를 정렬해 <b>작은 것부터 한 번씩만</b> 보는 탐욕 알고리즘(O(n)에 가까움).', next: '탐욕적으로 합치기만 하는 대신, 자를 선 전체의 비용을 재는 목적 함수(cut·ncut)를 세우고 최적해를 찾는 방법 → 5.3.2 정규화 절단.' });
       // (1) intra(C) explorer on Fig 5-9
       const E = SEG.gridGraph(F58);
       let C = new Set([1, 6, 7, 11, 12]);
@@ -8130,7 +8239,7 @@ const SEG5UI = (() => {
           [R`$$(\mathbf{D}-\mathbf{W})\mathbf{y}^{\mathsf T}=\lambda\mathbf{D}\mathbf{y}^{\mathsf T}\ \Leftrightarrow\ \mathbf{A}\mathbf{z}=\lambda\mathbf{z},\ \ \mathbf{A}=\mathbf{D}^{-\frac12}(\mathbf{D}-\mathbf{W})\mathbf{D}^{-\frac12},\ \ \mathbf{y}=\mathbf{D}^{-\frac12}\mathbf{z}$$`, '식 (5.13)(5.14)'],
         ],
       });
-      SEG5UI.flow(root, '5.3', { prev: '5.3.1은 에지를 하나씩 탐욕적으로 합쳤을 뿐, 분할 전체의 좋고 나쁨을 한 숫자로 재지는 않았습니다.', idea: '분할의 품질을 <b>목적 함수 ncut</b> 하나로 재고, 그 최소를 <b>고유 벡터</b>(4강의 고윳값 계산!)로 근사해 찾습니다.', next: '그래프 방법은 “어디를 자를까”를 묻습니다. 반대로 <b>각 화소가 어느 봉우리(모드)로 모이는가</b>를 묻는 방법 → 5.4 민시프트.' });
+      SEG5UI.flow(root, m, { prev: '5.3.1은 에지를 하나씩 탐욕적으로 합쳤을 뿐, 분할 전체의 좋고 나쁨을 한 숫자로 재지는 않았습니다.', idea: '분할의 품질을 <b>목적 함수 ncut</b> 하나로 재고, 그 최소를 <b>고유 벡터</b>(4강의 고윳값 계산!)로 근사해 찾습니다.', next: '그래프 방법은 “어디를 자를까”를 묻습니다. 반대로 <b>각 화소가 어느 봉우리(모드)로 모이는가</b>를 묻는 방법 → 5.4 민시프트.' });
       const E = SEG.gridGraph(F58), C = [7, 11, 12, 13, 17, 18];
       const Wm = C.map(p => C.map(q => { const e = E.find(e => (e.p === p && e.q === q) || (e.p === q && e.q === p)); return e ? 9 - e.w : 0; }));
       const parts = [];
@@ -8177,7 +8286,7 @@ const SEG5UI = (() => {
           [R`$$\mathbf{x}=(\mathbf{x}^s,\mathbf{x}^r)=(y,\,x,\,L,\,u,\,v)$$`, '식 (5.20) 영상의 5차원 공간'],
         ],
       });
-      SEG5UI.flow(root, '5.4', { prev: 'k-means(5.2.2)는 k를 정해야 하고, 둥근 군집만 잘 찾고, 위치를 무시했습니다.', idea: '각 점이 스스로 <b>밀도가 높은 쪽으로 언덕을 오르게</b> 합니다. 군집 수는 자동, 모양 가정 없음(비모수적), 매개변수는 커널 폭 h 하나. 영상에서는 위치와 색을 함께 쓴 5차원 (y, x, L, u, v)에서 실행합니다.', next: '모든 화소가 수렴할 때까지 창 안 탐색을 반복해 느립니다. 에지 강도를 지형으로 보고 물을 채우는, 전혀 다른 비유 → 5.5 워터셰드.' });
+      SEG5UI.flow(root, m, { prev: 'k-means(5.2.2)는 k를 정해야 하고, 둥근 군집만 잘 찾고, 위치를 무시했습니다.', idea: '각 점이 스스로 <b>밀도가 높은 쪽으로 언덕을 오르게</b> 합니다. 군집 수는 자동, 모양 가정 없음(비모수적), 매개변수는 커널 폭 h 하나. 영상에서는 위치와 색을 함께 쓴 5차원 (y, x, L, u, v)에서 실행합니다.', next: '모든 화소가 수렴할 때까지 창 안 탐색을 반복해 느립니다. 에지 강도를 지형으로 보고 물을 채우는, 전혀 다른 비유 → 5.5 워터셰드.' });
       // (1) 1-D: Parzen estimate and one mean-shift path (Fig 5-13, 5-14)
       const clusters1 = [1.0, 1.4, 1.7, 2.0, 2.1, 2.3, 2.6, 3.4, 5.6, 6.0, 6.2, 6.3, 6.5, 6.7, 7.1, 8.4];
       const exercise1 = [0, 1, 2, 3, 4, 10];
@@ -8724,7 +8833,7 @@ if (typeof module !== 'undefined') module.exports = GraphCut3D;
         lead: '에지 강도를 그 지점의 <b>높이</b>로 보면 영상은 지형이 됩니다. 각 <b>최저점</b>에 구멍을 뚫고 물을 채우면 수위가 오를 때마다 호수가 커지고, 서로 다른 호수가 넘쳐 만나려는 곳에 <b>댐</b>을 쌓습니다. 이 댐이 워터셰드(분수계), 즉 분할 경계입니다. 그림 5-16의 1차원 예로 수위를 올려 보고, 알고리즘 5-9(Meyer)가 우선순위 큐로 같은 결과를 내는 과정을 따라가 보세요.',
         formulas: [[R`$$\text{에지 강도 } e(x)=|f(x+1)-f(x)|\quad(\text{그림 5-16}),\qquad \text{2차원: } e(j,i)=\|\nabla f(j,i)\|$$`, '높이 = 에지 강도']],
       });
-      SEG5UI.flow(root, '5.5', { prev: '민시프트는 화소마다 창 안을 반복 탐색해 느렸고, 그래프 방법은 고유값·정렬이 필요했습니다.', idea: '에지 강도 맵을 지형으로 보고 <b>낮은 화소부터</b>(우선순위 큐) 이웃 호수의 번호를 물려받습니다. 두 호수 사이의 화소는 번호를 받지 못해 경계가 되므로 <b>항상 폐곡선</b>이 생깁니다.', next: '잡음 때문에 최저점이 너무 많아 <b>심한 과분할</b>이 숙제입니다(슈퍼 화소로는 유용). 원하는 물체 하나만 정확히 오리고 싶다면 사용자가 알려 주는 방법 → 5.6 대화식 분할.' });
+      SEG5UI.flow(root, m, { prev: '민시프트는 화소마다 창 안을 반복 탐색해 느렸고, 그래프 방법은 고유값·정렬이 필요했습니다.', idea: '에지 강도 맵을 지형으로 보고 <b>낮은 화소부터</b>(우선순위 큐) 이웃 호수의 번호를 물려받습니다. 두 호수 사이의 화소는 번호를 받지 못해 경계가 되므로 <b>항상 폐곡선</b>이 생깁니다.', next: '잡음 때문에 최저점이 너무 많아 <b>심한 과분할</b>이 숙제입니다(슈퍼 화소로는 유용). 원하는 물체 하나만 정확히 오리고 싶다면 사용자가 알려 주는 방법 → 5.6 대화식 분할.' });
       let f = F516.slice(), level = 1, frame = null;
       const LV = 5;
       const fIn = h('input', { type: 'text', value: f.join(' '), size: 40, 'aria-label': '입력 f' });
@@ -8810,7 +8919,7 @@ if (typeof module !== 'undefined') module.exports = GraphCut3D;
           [R`$$E^*=\sum_s\big(\alpha E_{cont}+\beta E_{curv}+\gamma E_{image}\big),\ \ E_{cont}=\big|\bar d-\|\mathbf g(s)-\mathbf g(s-1)\|\big|,\ \ E_{image}=\frac{min-mag}{max-min}$$`, '식 (5.26) Williams'],
         ],
       });
-      SEG5UI.flow(root, '5.6', { prev: '5.2~5.5는 영상 전체를 배타적인 영역으로 나눴고, 어느 영역이 원하는 물체인지는 알려 주지 않았습니다.', idea: '사용자가 <b>초기 곡선</b>을 주고, 곡선이 에너지 최소 상태(물체 외곽선)를 <b>능동적으로</b> 찾아갑니다. 내부 에너지가 “물체 경계는 대체로 매끄럽다”는 전제를 넣어 잡음에 붙잡히지 않게 합니다.', next: '곡선을 점들로 명시적으로 표현해서 구멍·여러 조각을 다루기 어렵고 초기 곡선에 민감합니다 → 지능 가위·레벨 셋, 그리고 토폴로지 제한이 없는 그래프 절단(5.6.2).' });
+      SEG5UI.flow(root, m, { prev: '5.2~5.5는 영상 전체를 배타적인 영역으로 나눴고, 어느 영역이 원하는 물체인지는 알려 주지 않았습니다.', idea: '사용자가 <b>초기 곡선</b>을 주고, 곡선이 에너지 최소 상태(물체 외곽선)를 <b>능동적으로</b> 찾아갑니다. 내부 에너지가 “물체 경계는 대체로 매끄럽다”는 전제를 넣어 잡음에 붙잡히지 않게 합니다.', next: '곡선을 점들로 명시적으로 표현해서 구멍·여러 조각을 다루기 어렵고 초기 곡선에 민감합니다 → 지능 가위·레벨 셋, 그리고 토폴로지 제한이 없는 그래프 절단(5.6.2).' });
       // synthetic test image: bright rounded square with a notch + noise
       const N = 48;
       const scene = (noise, seed) => { const r = UI.rng(seed), f = SEG.zeros(N, N, 60); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const inSq = Math.max(Math.abs(y - 24) / 13, Math.abs(x - 24) / 15) <= 1 && !(y < 20 && x > 30); if (inSq) f[y][x] = 200; f[y][x] += (r() - 0.5) * 2 * noise; } return f; };
@@ -8886,7 +8995,7 @@ if (typeof module !== 'undefined') module.exports = GraphCut3D;
           [R`$$w_{pS}=\lambda\big(-\ln prob(f(v_p)\,|\,\text{background})\big),\qquad w_{pT}=\lambda\big(-\ln prob(f(v_p)\,|\,\text{object})\big)$$`, '식 (5.28)(5.29) 단말 노드와'],
         ],
       });
-      SEG5UI.flow(root, '5.6', { prev: '스네이크는 곡선을 명시적으로 들고 다녀 초기 곡선에 민감하고 구멍 난 물체를 다루기 어려웠습니다.', idea: '사용자 표시(O·B)를 <b>어길 수 없는 엄격한 조건</b>으로 그래프에 넣고, 화소끼리의 유사도(영상의 내재적 특성)와 물체·배경 확률(외부 지식)을 <b>최소 절단 하나</b>로 균형 맞춥니다. 외곽선을 암시적으로 표현해 토폴로지 제한이 없습니다.', next: 'GrabCut은 입력을 더 편하게(사각형 하나) 하고 경계를 정밀하게 다듬었습니다. 이제 여러 방법 중 무엇을 고를지 → 5.7.' });
+      SEG5UI.flow(root, m, { prev: '스네이크는 곡선을 명시적으로 들고 다녀 초기 곡선에 민감하고 구멍 난 물체를 다루기 어려웠습니다.', idea: '사용자 표시(O·B)를 <b>어길 수 없는 엄격한 조건</b>으로 그래프에 넣고, 화소끼리의 유사도(영상의 내재적 특성)와 물체·배경 확률(외부 지식)을 <b>최소 절단 하나</b>로 균형 맞춥니다. 외곽선을 암시적으로 표현해 토폴로지 제한이 없습니다.', next: 'GrabCut은 입력을 더 편하게(사각형 하나) 하고 경계를 정밀하게 다듬었습니다. 이제 여러 방법 중 무엇을 고를지 → 5.7.' });
       // (1) network flow, Fig 5-20
       const cap = Array.from({ length: 6 }, () => new Array(6).fill(0)); NET.edges.forEach(([a, b, c]) => (cap[a][b] = c));
       const mf = SEG.maxflow(cap, 0, 5, { trace: true });
@@ -8991,7 +9100,7 @@ if (typeof module !== 'undefined') module.exports = GraphCut3D;
         lead: '분할 알고리즘을 고르는 뚜렷한 가이드라인은 없습니다. UC 버클리·바이츠만 같은 <b>표준 데이터베이스</b>에 여러 사람이 손으로 분할한 결과가 있어 그것과 비교(벤치마킹)하지만, 데이터베이스에 매개변수를 너무 맞추면 새 영상에서 품질이 떨어지는 <b>과적합</b>이 생깁니다. 아래에서 같은 영상에 5장의 방법을 모두 돌려 보며 흐름을 정리해 보세요.',
         formulas: [],
       });
-      SEG5UI.flow(root, '5.7', { prev: '5.2~5.6에서 단순 규칙 → 전역 최적화 → 사용자 개입 순으로 방법이 발전했습니다.', idea: '응용에 맞는 방법을 <b>직접 실험해서</b> 고릅니다. 사람 분할(그라운드 트루스)도 사람마다 다르다는 점(저분할·과분할의 딜레마)을 기억하세요.' });
+      SEG5UI.flow(root, m, { prev: '5.2~5.6에서 단순 규칙 → 전역 최적화 → 사용자 개입 순으로 방법이 발전했습니다.', idea: '응용에 맞는 방법을 <b>직접 실험해서</b> 고릅니다. 사람 분할(그라운드 트루스)도 사람마다 다르다는 점(저분할·과분할의 딜레마)을 기억하세요.' });
       const rows = [
         ['5.2.1 이중 임계값 오츄', '명암 히스토그램', '부류간 분산 최대 (전수 조사)', '단순·빠름', '물체가 명암으로 안 갈리면 실패, 지역 변화에 약함', 'otsu2'],
         ['5.2.2 k-means', '(r,g,b) 점', '가장 가까운 중심·평균 갱신 반복', '컬러 사용, 구현 쉬움', 'k 지정, 초기화 민감, 위치 무시 → 자글자글', 'kmeans'],

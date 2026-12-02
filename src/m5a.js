@@ -1,18 +1,16 @@
 // Chapter 5 modules, part A: shared flow strip, 5.1 principle, 5.2 thresholding / k-means / split-merge
 const SEG5UI = (() => {
   const { h } = UI;
-  const STAGES = [
-    ['5.1', '원리', 'seg51', '분할이란?'],
-    ['5.2', '전통적 방법', 'otsu2', '단순한 규칙'],
-    ['5.3', '그래프', 'graph53', '전역 최적화'],
-    ['5.4', '민시프트', 'meanshift', '밀도 기반 군집화'],
-    ['5.5', '워터셰드', 'watershed', '유역 기반 분할'],
-    ['5.6', '대화식', 'snake', '사용자 개입'],
-    ['5.7', '선택', 'segcmp', '비교·평가'],
-  ];
+  // Section groups of chapter 5; each algorithm page (same list as the sidebar and pager) sits in one.
+  const GROUPS = { '5.1': '분할이란?', '5.2': '단순한 규칙', '5.3': '그래프 · 전역 최적화', '5.4': '밀도 기반 군집화', '5.5': '유역 기반 분할', '5.6': '사용자 개입', '5.7': '비교·평가' };
+  const SHORT = { seg51: '원리', otsu2: '오츄·적응적 임계화', kmeans: 'k-means', splitmerge: '분할합병', graph53: '그래프 표현', mst: '최소 신장트리', ncut: '정규화 절단', meanshift: '민시프트', watershed: '워터셰드', snake: '스네이크', graphcut: '그래프 절단', segcmp: '선택·정리' };
   // where this page sits in the chapter, what problem of the previous step it answers, and what comes next
-  function flow(root, stage, { prev, idea, next }) {
-    const strip = h('div', { class: 'flow5' }, STAGES.map(([n, t, id, grp]) => h('a', { href: '#' + id, class: n === stage ? 'on' : '' }, h('small', {}, grp), h('b', {}, `${n} ${t}`))));
+  function flow(root, m, { prev, idea, next }) {
+    const pages = APP.mods.filter(x => x.ch === '5'), groups = new Map();
+    for (const x of pages) { const sec = x.num.split('.').slice(0, 2).join('.'); if (!groups.has(sec)) groups.set(sec, []); groups.get(sec).push(x); }
+    const strip = h('nav', { class: 'flow5', 'aria-label': '5장 알고리즘 순서' }, [...groups].map(([sec, list]) => h('div', { class: 'flow5-grp' + (list.includes(m) ? ' on' : '') },
+      h('small', {}, `${sec} ${GROUPS[sec] || ''}`),
+      h('div', {}, list.map(x => h('a', { href: '#' + x.id, class: x === m ? 'on' : '', 'aria-current': x === m ? 'page' : null }, `${x.num} ${SHORT[x.id] || x.title}`))))));
     const rows = [prev && ['앞 방법의 한계', prev], idea && ['이 방법의 핵심', idea], next && ['다음으로', next]].filter(Boolean);
     const card = h('div', { class: 'card flow5-why' }, strip, h('dl', {}, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { html: v })])));
     const after = root.querySelector('.formula-card') || root.querySelector('.lead');
@@ -31,7 +29,7 @@ const SEG5UI = (() => {
   // thin black boundary over an RGB image wherever the label changes
   function withBorders(rgb, lab) { return rgb.map((r, y) => r.map((c, x) => ((x + 1 < r.length && lab[y][x + 1] !== lab[y][x]) || (y + 1 < rgb.length && lab[y + 1][x] !== lab[y][x]) ? [20, 20, 20] : c))); }
   const nRegions = lab => new Set(lab.flat()).size;
-  return { STAGES, flow, palette, labelRGB, withBorders, nRegions };
+  return { flow, palette, labelRGB, withBorders, nRegions };
 })();
 
 (() => {
@@ -48,7 +46,7 @@ const SEG5UI = (() => {
         lead: '영상 분할은 영상을 <b>의미 있는 영역</b>으로 나누는 일입니다. 식 (5.1)은 좋은 분할의 네 조건(겹치지 않음·전체를 덮음·영역 안은 동질·이웃 영역은 다름)을 적지만, 반드시 지켜야 하는 규칙이라기보다 <b>개념을 설명하는</b> 식입니다. 아래 격자에 영역 번호를 칠해 보면서 네 조건과 <b>저분할·과분할</b>이 어떻게 판정되는지 확인하세요.',
         formulas: [[R`$$\bigcup_{i=1}^{n} r_i = f,\quad r_i\cap r_j=\emptyset\ (i\ne j),\quad Q(r_i)=\text{참},\quad Q(r_i\cup r_j)=\text{거짓}\ (r_i,r_j\text{ 이웃})$$`, '식 (5.1)']],
       });
-      SEG5UI.flow(root, '5.1', { idea: '무엇이 “좋은 분할”인지 정의하는 단계입니다. 동질성 Q(·)를 얼마나 엄격하게 보느냐에 따라 저분할과 과분할 사이에서 정답이 달라집니다.', next: '5.2의 임계화·군집화·분할합병은 이 Q(·)를 아주 단순한 규칙(명암 구간, 색 거리, 최댓값−최솟값)으로 정합니다.' });
+      SEG5UI.flow(root, m, { idea: '무엇이 “좋은 분할”인지 정의하는 단계입니다. 동질성 Q(·)를 얼마나 엄격하게 보느냐에 따라 저분할과 과분할 사이에서 정답이 달라집니다.', next: '5.2의 임계화·군집화·분할합병은 이 Q(·)를 아주 단순한 규칙(명암 구간, 색 거리, 최댓값−최솟값)으로 정합니다.' });
       // 8×8 toy image: background, a bright square, a dark bar and a mid-grey patch
       const IMG = [[1, 1, 1, 1, 1, 1, 2, 2], [1, 8, 8, 8, 1, 1, 2, 2], [1, 8, 9, 8, 1, 1, 1, 1], [1, 8, 8, 8, 1, 4, 4, 1], [1, 1, 1, 1, 1, 4, 5, 1], [0, 0, 0, 0, 1, 1, 1, 1], [0, 0, 0, 0, 1, 7, 7, 7], [1, 1, 1, 1, 1, 7, 6, 7]];
       const PRE = {
@@ -116,7 +114,7 @@ const SEG5UI = (() => {
           [R`$$b(j,i)=\begin{cases}1,&f(j,i)\ge t(j,i)\\0,&\text{그렇지 않으면}\end{cases}$$`, '식 (5.4) 적응적 임계화'],
         ],
       });
-      SEG5UI.flow(root, '5.2', { prev: '2장의 이진화(오츄)는 물체가 둘(물체/배경)일 때만 맞습니다.', idea: '임계값을 둘로 늘려 세 부류로 나누고, 부류간 분산 v<sub>between</sub>이 최대인 (t₁, t₂)를 <b>전수 조사</b>로 찾습니다.', next: '영상 전체에 임계값 한두 개만 쓰는 전역 방법이라 지역마다 밝기가 다르면 실패합니다(그림 5-4) → 적응적 임계화, 그리고 색을 쓰는 군집화(5.2.2).' });
+      SEG5UI.flow(root, m, { prev: '2장의 이진화(오츄)는 물체가 둘(물체/배경)일 때만 맞습니다.', idea: '임계값을 둘로 늘려 세 부류로 나누고, 부류간 분산 v<sub>between</sub>이 최대인 (t₁, t₂)를 <b>전수 조사</b>로 찾습니다.', next: '영상 전체에 임계값 한두 개만 쓰는 전역 방법이라 지역마다 밝기가 다르면 실패합니다(그림 5-4) → 적응적 임계화, 그리고 색을 쓰는 군집화(5.2.2).' });
       const L = 8;
       let hist = [3, 6, 2, 1, 4, 7, 2, 5], frame = null;
       const CODE = ['[알고리즘 2-1]로 정규 히스토그램 ĥ을 만든다.', 'for(t1=1 to L-3)', '  for(t2=t1+1 to L-2)', '    식 (5.2)로 v_between(t1,t2)를 계산한다.', '가장 큰 v_between의 (t1,t2)를 (t̂1,t̂2)로 취한다.', '(t̂1,t̂2)로 f를 삼진화하여 g를 만든다.'];
@@ -194,7 +192,7 @@ const SEG5UI = (() => {
         lead: '컬러 화소를 RGB 공간의 점으로 옮기면 색이 비슷한 화소끼리 가까이 모입니다(그림 5-5). <b>k-means</b>는 ① 모든 점을 가장 가까운 중심에 배정하고 ② 각 중심을 배정된 점들의 평균으로 옮기기를, 배정이 바뀌지 않을 때까지 반복합니다. 아래의 12개 화소로 계산을 따라간 뒤 해바라기 영상에 적용해 보세요.',
         formulas: [[R`$$\text{배정: } c(\mathbf{x}_i)=\underset{j}{\operatorname{argmin}}\ \|\mathbf{x}_i-\mathbf{z}_j\|^2,\qquad \text{갱신: } \mathbf{z}_j=\frac{1}{|X_j|}\sum_{\mathbf{x}\in X_j}\mathbf{x}$$`, '알고리즘 5-2 (6·8행)']],
       });
-      SEG5UI.flow(root, '5.2', { prev: '명암 임계화는 명암 하나만 보고, 구간도 직접 나눠야 했습니다.', idea: '컬러 (r, g, b)를 3차원 점으로 보고 <b>가까운 점끼리 묶습니다</b>. 군집 수 k는 사람이 정합니다.', next: '색만 보고 화소의 <b>위치(지리적 근접성)는 무시</b>하므로 결과가 자글자글합니다(그림 5-6) → 위치까지 쓰는 그래프 방법(5.3)과 민시프트(5.4).' });
+      SEG5UI.flow(root, m, { prev: '명암 임계화는 명암 하나만 보고, 구간도 직접 나눠야 했습니다.', idea: '컬러 (r, g, b)를 3차원 점으로 보고 <b>가까운 점끼리 묶습니다</b>. 군집 수 k는 사람이 정합니다.', next: '색만 보고 화소의 <b>위치(지리적 근접성)는 무시</b>하므로 결과가 자글자글합니다(그림 5-6) → 위치까지 쓰는 그래프 방법(5.3)과 민시프트(5.4).' });
       // twelve colour pixels (r, g, b) in a 3×4 image
       const PIX = [[[220, 40, 30], [210, 60, 40], [40, 200, 60], [60, 190, 50]], [[230, 70, 50], [50, 60, 200], [40, 180, 70], [30, 40, 210]], [[200, 50, 60], [60, 70, 190], [45, 50, 220], [70, 210, 80]]];
       // default centres: one red, one green, one blue pixel (x1, x3, x6) so the first run already gives a sensible split
@@ -258,6 +256,7 @@ const SEG5UI = (() => {
             h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col', style: { flex: '1 1 340px' } }, ivA.el), h('div', { class: 'col', style: { flex: '1 1 340px' } }, ivB.el)), info)),
         h('div', { class: 'stack' }, st.panel)));
       rebuild(0); real();
+      root.querySelector('.lab').before(KMHand.mount().panel);
     },
   });
 
@@ -271,7 +270,7 @@ const SEG5UI = (() => {
         lead: '영역 r이 균일하지 않으면(Q(r) 거짓) <b>네 개로 나누기</b>를 반복하고, 그 결과를 <b>4진 트리</b>로 표현합니다. 그러면 원래 한 물체인 곳도 블록 경계에서 잘려 과분할되므로, 이웃한 두 영역을 합쳐도 Q가 참이면 <b>합병</b>합니다. 그림 5-7의 8×8 이진 영상으로 따라가 보세요. 자식 순서는 교재처럼 1 = 오른쪽 위, 2 = 오른쪽 아래, 3 = 왼쪽 아래, 4 = 왼쪽 위입니다.',
         formulas: [[R`$$Q(r)=\begin{cases}\text{참},&\max_{r}f-\min_{r}f\le T\\\text{거짓},&\text{그렇지 않으면}\end{cases}$$`, '이 실습의 조건 함수 (이진 영상이면 T=0: “모두 같은 값”)']],
       });
-      SEG5UI.flow(root, '5.2', { prev: '임계화·군집화는 화소를 하나씩 따로 판정했습니다.', idea: '<b>영역 단위</b>로 “균일한가?”를 묻고, 아니면 나누고(분할) 비슷하면 합칩니다(합병).', next: '이진 영상은 Q가 명확하지만, 명암·컬러 자연 영상에서 늘 맞는 규칙 Q(·) 하나를 만들 수는 없습니다 → 5.3부터는 규칙 대신 <b>전역 최적화</b>.' });
+      SEG5UI.flow(root, m, { prev: '임계화·군집화는 화소를 하나씩 따로 판정했습니다.', idea: '<b>영역 단위</b>로 “균일한가?”를 묻고, 아니면 나누고(분할) 비슷하면 합칩니다(합병).', next: '이진 영상은 Q가 명확하지만, 명암·컬러 자연 영상에서 늘 맞는 규칙 Q(·) 하나를 만들 수는 없습니다 → 5.3부터는 규칙 대신 <b>전역 최적화</b>.' });
       let f = FIG57.map(r => r.slice()), T = 0, s = 1, frame = null, res = null;
       const CODE = ['split(f);   // 분할', 'while(TRUE) {   // 합병', '  for(모든 이웃한 영역 쌍 r_i와 r_j에 대해)', '    if(Q(r_i ∪ r_j)) r_i와 r_j를 합병하라.', '  3~4행에서 변화가 없으면 break;', '}', '', 'function split(r) {', '  if((not Q(r)) and (r의 넓이 > s)) {', '    r을 네 개의 4분 영상 r_i, 1≤i≤4로 나눈다.', '    for(i=1 to 4) split(r_i);', '  }', '}'];
       const st = UI.Stepper({ code: CODE, title: '알고리즘 5-3 분할합병', render: fr => { frame = fr; draw(); } });
