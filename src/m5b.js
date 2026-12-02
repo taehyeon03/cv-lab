@@ -119,6 +119,7 @@
             h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col', style: { flex: '1 1 320px' } }, ivA.el), h('div', { class: 'col', style: { flex: '1 1 320px' } }, ivB.el)), rInfo)),
         h('div', { class: 'stack' }, st.panel)));
       drawI(); rebuildA(); real();
+      root.querySelector('.lab').before(MSTHand.mount().panel);
     },
   });
 
