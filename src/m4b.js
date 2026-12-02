@@ -375,6 +375,10 @@
           [R`$$ii(y,x)=\sum_{y'\le y}\sum_{x'\le x}f(y',x'),\quad \sum_{\text{상자}}f=ii(D)-ii(B)-ii(C)+ii(A)$$`, '적분 영상'],
         ],
       });
+      const walkthrough = SurfWalk.mount();
+      root.insertBefore(walkthrough.panel, root.querySelector('.formula-card'));
+      const legacy = h('details', { class: 'sift-legacy' }, h('summary', {}, '기존 실습 펼치기 · 그림 4-18 마스크, 적분 영상 단계 실행, 실제 영상 검출'));
+      root.append(legacy);
       // (1) masks
       let L = 9;
       const maskCell = which => (y, x) => { const v = CV.surfMask(L, which)[y][x]; return { t: L <= 15 ? (v || '') : '', bg: v > 0 ? 'var(--cell-bg)' : v < 0 ? 'var(--cell-on)' : 'color-mix(in srgb, var(--faint) 45%, var(--cell-bg))', color: v < 0 ? 'var(--cell-on-ink)' : '' }; };
@@ -466,7 +470,7 @@
       }
       const pk = UI.figPicker('whale', () => detect());
       const sizeSeg = UI.segmented([[9, '9×9'], [15, '15×15'], [21, '21×21'], [27, '27×27']], 9, v => { L = v; masks(); });
-      root.append(h('div', { class: 'lab' },
+      legacy.append(h('div', { class: 'lab' },
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, h('h3', {}, '가우시안 2차 미분과 박스 근사', h('small', {}, '그림 4-18 · 4-19 (흰 +, 검정 −, 회색 0)')), h('div', { class: 'controls' }, sizeSeg),
             h('div', { class: 'row', style: { marginTop: '10px' } },
