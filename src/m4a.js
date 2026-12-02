@@ -375,6 +375,8 @@
           [R`$$C=\nabla^2=\operatorname{trace}(\mathbf{H})=d_{yy}(\sigma)+d_{xx}(\sigma)$$`, '식 (4.13)'],
         ],
       });
+      const walkthrough = Hess3D.mount();
+      root.insertBefore(walkthrough.panel, root.querySelector('.formula-card'));
       let sig = 2, which = 'det', pt = null, thr = 0.1;
       const ivS = UI.FeatView({ caption: '', width: 420, onClick: (y, x) => { pt = [y, x]; draw(); } }), ivM = UI.FeatView({ caption: '', width: 420, onClick: (y, x) => { pt = [y, x]; draw(); } });
       const info = h('div');
