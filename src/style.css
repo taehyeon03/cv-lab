@@ -501,9 +501,9 @@ table.data td.cur { background: var(--hl); }
 }
 
 .sift3d button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.surf3d-player { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-.surf3d-player input[type="range"] { flex: 1; min-width: 120px; }
-.surf3d-play { min-width: 7.5em; }
-.surf3d-beats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.surf3d-beats .sift3d-tab { font-size: 13px; padding: 6px 9px; }
-.surf3d .sift3d-camera { flex-wrap: wrap; }
+.surfanim-player { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.surfanim-player input[type="range"] { flex: 1; min-width: 120px; }
+.surfanim-play { min-width: 7.5em; }
+.surfanim-beats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.surfanim-beats .sift3d-tab { font-size: 13px; padding: 6px 9px; }
+.surfanim .sift3d-camera { flex-wrap: wrap; }
