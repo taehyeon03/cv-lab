@@ -495,3 +495,22 @@ table.data td.cur { background: var(--hl); }
 .msth-fields { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 8px 18px; font-size: 14px; align-content: start; }
 .msth-fields label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .msth-fields select.ok { border-color: var(--ok); } .msth-fields select.bad { border-color: var(--bad); }
+
+/* ncut: which edges each assoc / cut term adds up */
+.nca-row { gap: 18px; align-items: flex-start; margin-top: 10px; }
+.nca-svg { width: 100%; max-width: 400px; flex: 0 1 400px; background: var(--surface-2); border-radius: 8px; }
+.nca-e { stroke: var(--rule); stroke-width: 3; }
+.nca-e.cross { stroke-dasharray: 7 5; }
+.nca-e.lit { stroke: var(--orange); stroke-width: 8; }
+.nca-e.lit.cross { stroke: var(--bad); }
+.nca-e.lit.twice { stroke-width: 12; }
+.nca-w { fill: var(--surface); stroke: var(--rule); }
+.nca-w.lit { stroke: var(--orange); stroke-width: 2.5; }
+.nca-wt { text-anchor: middle; font-size: 15px; font-weight: 600; fill: var(--ink); }
+.nca-times { font-size: 14px; font-weight: 700; fill: var(--orange); }
+.nca-n { stroke: var(--surface); stroke-width: 3; }
+.nca-n.c1 { fill: color-mix(in srgb, var(--orange) 55%, var(--surface)); }
+.nca-n.c2 { fill: color-mix(in srgb, var(--neg) 45%, var(--surface)); }
+.nca-n.ring { stroke: var(--ink); stroke-width: 5; }
+.nca-n.focus { stroke: #e6b94e; stroke-width: 7; }
+.nca-nt { text-anchor: middle; font-size: 16px; font-weight: 700; fill: var(--ink); pointer-events: none; }

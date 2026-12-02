@@ -167,6 +167,7 @@
         h('div', { class: 'card', style: { marginTop: '16px' } }, h('h3', {}, '고유 벡터로 근사해 찾기', h('small', {}, '식 (5.13)(5.14) · 알고리즘 5-5')), h('div', { class: 'row' }, h('div', { class: 'col' }, h('span', { class: 'caption' }, '두 번째 고유 벡터 y의 성분 (주황 = C₁)'), ycv), h('div', { class: 'col', style: { flex: '1 1 360px' } }, eigBox)),
           h('p', { class: 'note' }, '실제 영상에서는 식 (5.15)처럼 특징값 차이와 위치 거리를 함께 쓰는 유사도로 W를 만들고, 나눈 C₁·C₂를 다시 나눌지 판단하며 재귀적으로 반복합니다(알고리즘 5-5). 노드가 수천~수만 개라 근사 고유값 알고리즘이 꼭 필요합니다.')));
       draw(); drawEig();
+      root.querySelector('.flow5-why').after(NcutAssoc.mount().panel);
     },
   });
 
