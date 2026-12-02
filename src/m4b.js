@@ -375,7 +375,8 @@
           [R`$$ii(y,x)=\sum_{y'\le y}\sum_{x'\le x}f(y',x'),\quad \sum_{\text{상자}}f=ii(D)-ii(B)-ii(C)+ii(A)$$`, '적분 영상'],
         ],
       });
-      const walkthrough = SurfWalk.mount();
+      const anim3d = Surf3D.mount(), walkthrough = SurfWalk.mount();
+      root.insertBefore(anim3d.panel, root.querySelector('.formula-card'));
       root.insertBefore(walkthrough.panel, root.querySelector('.formula-card'));
       const legacy = h('details', { class: 'sift-legacy' }, h('summary', {}, '기존 실습 펼치기 · 그림 4-18 마스크, 적분 영상 단계 실행, 실제 영상 검출'));
       root.append(legacy);
