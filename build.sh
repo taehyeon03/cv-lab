@@ -8,7 +8,7 @@ mkdir -p dist
   echo '<style>'; cat src/style.css; echo '</style>'
   cat src/shell_body.html
   echo '<script>'
-  for f in fig4 fig5 lib lib5 ui easy app m2a m2b m3a m3b hess3d m4a sift3d surf3d m4b kmhand m5a m5b graphcut3d m5c quiz; do cat "src/$f.js"; echo; done
+  for f in fig4 fig5 lib lib5 ui easy app m2a m2b m3a m3b hess3d m4a sift3d surf3d m4b kmhand msthand m5a m5b graphcut3d m5c quiz; do cat "src/$f.js"; echo; done
   echo 'APP.start();'
   echo '</script>'
 } > dist/cv-lab.html
