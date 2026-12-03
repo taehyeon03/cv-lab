@@ -388,6 +388,7 @@
             h('div', { class: 'row', style: { marginTop: '10px' } }, ivA.el, ivB.el, ivC.el), info3)),
         h('div', { class: 'stack' }, st.panel)));
       rebuild1(); draw2(); real();
+      (root.querySelector('.exam-focus') || root.querySelector('.flow5-why')).after(MSHand.mount().panel);
     },
   });
 })();
