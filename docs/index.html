@@ -7106,7 +7106,7 @@ const MSHand = (() => {
       const table = h('table', { class: 'kmh-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'x'), h('th', {}, `창 [x − ${b.h}, x + ${b.h}]`), h('th', {}, '창 안 개수'), h('th', {}, `p(x) = 개수 / (${b.X.length}·${b.h})`))),
         h('tbody', {}, rows.map(r => h('tr', {}, h('th', {}, String(r.x)), h('td', {}, `[${num(r.x - b.h)}, ${num(r.x + b.h)}]`), h('td', {}, r.cnt.el), h('td', {}, r.p.el)))));
       const all = rows.flatMap(r => [r.cnt, r.p]);
-      return h('section', { class: 'kmh-round' }, h('h4', {}, '(가) 파젠 창 p(x)'), h('div', { class: 'kmh-scroll' }, table),
+      return h('section', { class: 'kmh-round' }, h('h4', {}, '(가) 파젠 창 p(x)', h('small', { class: 'caption' }, '  — 민시프트 시작점 y0와 별개로, 표의 x마다 그 x를 중심으로 창을 놓습니다')), h('div', { class: 'kmh-scroll' }, table),
         h('div', { class: 'controls' },
           h('button', { class: 'btn primary', type: 'button', onclick: () => { msg.textContent = grade(all) ? '맞았습니다. p가 큰 x 쪽에 샘플이 몰려 있습니다.' : '창 안 샘플을 다시 세 보세요. 경계(정확히 h만큼 떨어진 점)도 포함합니다.'; } }, '채점'),
           h('button', { class: 'btn', type: 'button', onclick: () => { reveal(all); msg.textContent = rows.map(r => `p(${r.x}): 창 안 {${r.r.inside.join(', ') || '없음'}} → ${r.r.count}/(${b.X.length}·${b.h}) = ${frac(r.r.p)}`).join('   '); } }, '정답 보기')), msg);
@@ -7121,7 +7121,7 @@ const MSHand = (() => {
       const table = h('table', { class: 'kmh-table' },
         h('thead', {}, h('tr', {}, h('th', {}, `y${t}`), h('th', {}, '창 [y − h, y + h]'), h('th', {}, 'Σxᵢ (분자)'), h('th', {}, '개수 (분모)'), h('th', {}, `y${t + 1} = 분자/분모`), h('th', {}, `m = y${t + 1} − y${t}`))),
         h('tbody', {}, h('tr', {}, h('th', {}, frac(r.y)), h('td', {}, f.lo.el, ' ~ ', f.hi.el), h('td', {}, f.sum.el), h('td', {}, f.count.el), h('td', {}, f.next.el), h('td', {}, f.m.el))));
-      return h('section', { class: 'kmh-round' }, h('h4', {}, `(나) 민시프트 ${t + 1}회차`), h('div', { class: 'kmh-scroll' }, table),
+      return h('section', { class: 'kmh-round' }, h('h4', {}, `(나) 민시프트 ${t + 1}회차`, t === 0 ? h('small', { class: 'caption' }, `  — 시작점 y0 = ${frac(r.y)}에 창을 놓습니다`) : null), h('div', { class: 'kmh-scroll' }, table),
         h('div', { class: 'controls' },
           h('button', { class: 'btn primary', type: 'button', onclick: () => { if (grade(list)) after(); else msg.textContent = '빨간 칸을 확인하세요. 분자는 창 안 샘플 값의 합, 분모는 창 안 샘플 수, y(t+1)은 그 평균입니다.'; } }, '채점'),
           h('button', { class: 'btn', type: 'button', onclick: () => { reveal(list); after(); } }, '정답 보기')), msg);
