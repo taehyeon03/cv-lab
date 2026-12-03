@@ -86,6 +86,7 @@
             h('div', { class: 'row', style: { marginTop: '10px' } }, ivA.el, ivB.el, ivC.el), info2)),
         h('div', { class: 'stack' }, st.panel)));
       rebuild(); real();
+      root.querySelector('.flow5-why').after(WS3D.mount().panel);
     },
   });
 

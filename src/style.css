@@ -567,3 +567,14 @@ table.data td.cur { background: var(--hl); }
 .exam-a { margin-top: 8px; }
 .exam-a summary { cursor: pointer; font-weight: 600; color: var(--orange); }
 .exam-a > div { padding: 8px 12px; line-height: 1.7; }
+
+/* watershed 3D (Fig 5-16) */
+.ws3d-stage { height: 430px; }
+.ws3d-note { min-height: 3em; margin: 12px 0 6px; font-size: 15px; line-height: 1.6; }
+.ws3d-queue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; font-size: 14px; }
+.ws3d-chip { font-family: var(--mono); border: 1px solid var(--rule); border-radius: 5px; padding: 2px 7px; background: var(--surface-2); }
+.ws3d-chip.hl { background: #f3d685; border-color: #b18b2f; color: #30240a; }
+.ws3d-strip { margin-top: 10px; font-size: 13px; }
+.ws3d-strip td { min-width: 36px; padding: 3px 4px; }
+.ws3d-strip td.cur { outline: 2px solid #e6b94e; outline-offset: -2px; font-weight: 700; }
+.ws3d-strip td.dam { background: color-mix(in srgb, #e5484d 30%, var(--surface)); font-weight: 700; }
