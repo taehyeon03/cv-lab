@@ -514,3 +514,13 @@ table.data td.cur { background: var(--hl); }
 .nca-n.ring { stroke: var(--ink); stroke-width: 5; }
 .nca-n.focus { stroke: #e6b94e; stroke-width: 7; }
 .nca-nt { text-anchor: middle; font-size: 16px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+
+/* chapter 5 exam focus */
+.exam-focus { border-left: 4px solid var(--orange); }
+.exam-focus ul { margin: 6px 0 10px; padding-left: 20px; }
+.exam-focus li { margin: 4px 0; }
+.exam-q { background: var(--surface-2); border-radius: 6px; padding: 10px 12px; line-height: 1.6; }
+.exam-q pre, .exam-a pre { margin: 6px 0; white-space: pre; overflow-x: auto; font-size: 13.5px; }
+.exam-a { margin-top: 8px; }
+.exam-a summary { cursor: pointer; font-weight: 600; color: var(--orange); }
+.exam-a > div { padding: 8px 12px; line-height: 1.7; }

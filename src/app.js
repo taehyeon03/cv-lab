@@ -157,6 +157,16 @@ const APP = (() => {
     const after = el.querySelector('.formula-card') || el.querySelector('.lead');
     if (after) after.after(box); else el.prepend(box);
   }
+  // exam focus card: what to be able to do by hand + one practice problem with a folded answer
+  function insertExam(el, x) {
+    const box = h('div', { class: 'card exam-focus' },
+      h('h3', {}, '시험 대비', h('small', {}, '출제 예상')),
+      h('ul', {}, x.points.map(t => h('li', { html: t }))),
+      h('div', { class: 'exam-q' }, h('b', {}, '예상 문제 '), h('span', { html: x.q })),
+      h('details', { class: 'exam-a' }, h('summary', {}, '정답 보기'), h('div', { html: x.a })));
+    const after = el.querySelector('.flow5-why') || el.querySelector('.formula-card') || el.querySelector('.lead');
+    if (after) after.after(box); else el.prepend(box);
+  }
   // plain-language card right under the lead, before the formulas
   function insertEasy(el, e) {
     const [one, like, steps, tryit, terms] = e;
@@ -216,6 +226,7 @@ const APP = (() => {
       if (m && typeof EASY !== 'undefined' && EASY[m.id]) insertEasy(el, EASY[m.id]);
       if (m) insertPager(el, m);
       if (m && NOTES[m.id]) insertNotes(el, NOTES[m.id]);
+      if (m && typeof EXAM5 !== 'undefined' && EXAM5[m.id]) insertExam(el, EXAM5[m.id]);
       UI.typeset(el);
     }
     mounted.get(key).hidden = false;
