@@ -224,6 +224,7 @@ const APP = (() => {
       if (m) m.mount(el, m); else intro(el);
       if (m && FAQ[m.id]) insertFaq(el, FAQ[m.id]);
       if (m && typeof EASY !== 'undefined' && EASY[m.id]) insertEasy(el, EASY[m.id]);
+      if (m && typeof HandQuiz !== 'undefined') HandQuiz.attach(el, m);
       if (m) insertPager(el, m);
       if (m && NOTES[m.id]) insertNotes(el, NOTES[m.id]);
       if (m && typeof EXAM5 !== 'undefined' && EXAM5[m.id]) insertExam(el, EXAM5[m.id]);

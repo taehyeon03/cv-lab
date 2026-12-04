@@ -364,24 +364,30 @@
 
   // ================= 4.2.3 Hessian =================
   APP.mod({
-    id: 'hessian', ch: '4', num: '4.2.3', title: '2차 미분: 헤시안과 LOG', src: '4강 p.20 · 식 (4.11)–(4.13)',
+    id: 'hessian', ch: '4', num: '4.2.3', title: '2차 미분: 헤시안과 LOG', src: '4강 p.20 · 식 (4.11)–(4.13)', star: true,
     blurb: '가우시안으로 스무딩한 뒤의 2차 미분 행렬 H. 행렬식(det)과 대각합(LOG)을 특징 가능성으로.',
     mount(root, m) {
       APP.scaffold(root, m, {
-        lead: '1차 미분 대신 <b>2차 미분</b>을 모은 헤시안 행렬 H를 씁니다. 잡음 때문에 먼저 σ 가우시안으로 스무딩한 뒤 미분합니다. <b>행렬식 det(H)</b>는 두 방향 곡률이 모두 클 때(블롭·코너) 커지고, <b>대각합 trace(H) = LOG</b>는 3장의 라플라시안과 같아 블롭과 에지 모두에 반응합니다. 영상을 클릭하면 그 점의 H를 보여 줍니다.',
+        lead: '1차 미분 대신 <b>2차 미분</b>을 모은 헤시안 행렬 H를 씁니다. 잡음 때문에 먼저 σ 가우시안으로 스무딩한 뒤 미분합니다. <b>식 (4.12)는 행렬식</b>으로, <b>식 (4.13)은 대각선 합</b>으로 서로 다른 점수를 계산합니다. 필터와 의사 코드를 보면서 한 점의 계산을 따라가 보세요.',
         formulas: [
           [R`$$\mathbf{H}=\begin{pmatrix}d_{yy}(\sigma)&d_{yx}(\sigma)\\d_{yx}(\sigma)&d_{xx}(\sigma)\end{pmatrix},\quad d_{st}(\sigma)=\frac{\partial}{\partial t}\Big(\frac{\partial}{\partial s}\big(G(y,x,\sigma)\circledast f(y,x)\big)\Big)$$`, '식 (4.11)'],
           [R`$$C=\det(\mathbf{H})=d_{yy}(\sigma)d_{xx}(\sigma)-d_{yx}(\sigma)^2$$`, '식 (4.12)'],
           [R`$$C=\nabla^2=\operatorname{trace}(\mathbf{H})=d_{yy}(\sigma)+d_{xx}(\sigma)$$`, '식 (4.13)'],
         ],
       });
+      root.insertBefore(HessianSteps.explainer(), root.querySelector('.formula-card'));
       const walkthrough = Hess3D.mount();
       root.insertBefore(walkthrough.panel, root.querySelector('.formula-card'));
       let sig = 2, which = 'det', pt = null, thr = 0.1;
       const ivS = UI.FeatView({ caption: '', width: 420, onClick: (y, x) => { pt = [y, x]; draw(); } }), ivM = UI.FeatView({ caption: '', width: 420, onClick: (y, x) => { pt = [y, x]; draw(); } });
       const info = h('div');
+      const photoSteps = HessianSteps.mount('교재 영상에서 고른 점: 의사 코드 계산');
       function draw() {
-        const g = pk.gray(), Hs = CV.hessian(g, sig), map = which === 'det' ? Hs.det : Hs.lap;
+        const g = pk.gray();
+        if (!pt) pt = [Math.floor(g.length / 2), Math.floor(g[0].length / 2)];
+        pt = [CV.clamp(pt[0], 0, g.length - 1), CV.clamp(pt[1], 0, g[0].length - 1)];
+        const Hs = CV.hessian(g, sig), map = which === 'det' ? Hs.det : Hs.lap;
+        photoSteps.update({ image: g, H: Hs, sigma: sig, y: pt[0], x: pt[1] });
         const resp = which === 'det' ? map : map.map(r => r.map(Math.abs)), mx = Math.max(...resp.flat());
         const pts = CV.localMax(resp, thr * mx, 8);
         const marks = pts.map(([y, x]) => ({ y, x, r: sig * Math.SQRT2, color: '--orange', w: 1.5 }));
@@ -398,6 +404,7 @@
       root.append(h('div', { class: 'card' }, h('div', { class: 'controls' }, pk.el, UI.segmented([['det', 'det(H) (식 4.12)'], ['lap', 'LOG (식 4.13)']], which, v => { which = v; draw(); }), UI.slider({ label: 'σ', min: 1, max: 6, step: 0.5, value: sig, id: 'hs-s', fmt: v => v.toFixed(1), oninput: v => { sig = v; draw(); } }), UI.slider({ label: '임계값 (×max)', min: 0.01, max: 0.6, step: 0.01, value: thr, id: 'hs-t', fmt: v => v.toFixed(2), oninput: v => { thr = v; draw(); } })),
         h('div', { class: 'row', style: { marginTop: '12px' } }, h('div', { class: 'col', style: { flex: '1 1 380px' } }, ivS.el), h('div', { class: 'col', style: { flex: '1 1 380px' } }, ivM.el), h('div', { class: 'col', style: { flex: '1 1 220px' } }, info))),
         h('p', { class: 'note', style: { marginTop: '16px' } }, 'σ를 키우면 작은 무늬는 사라지고 큰 블롭에서만 반응합니다. σ가 곧 “얼마나 큰 구조를 찾는가”를 정하는 스케일이며, 4.4절에서 이 σ를 자동으로 고르는 방법을 배웁니다. 행렬식은 SURF(4.4.4)가, LOG는 SIFT의 DOG(4.4.3)가 근사해 씁니다.'));
+      root.append(photoSteps.panel);
       draw();
     },
   });
