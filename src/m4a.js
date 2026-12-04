@@ -174,6 +174,14 @@
           [R`$$C=\lambda_1\lambda_2-k(\lambda_1+\lambda_2)^2=(pq-r^2)-k(p+q)^2$$`, '식 (4.8)(4.9)'],
         ],
       });
+      const gradients = h('div', { class: 'tablewrap', 'aria-live': 'polite' });
+      const gradCard = h('section', { class: 'card' },
+        h('h2', {}, '왜 아홉 칸을 미분해서 한 칸의 C를 구할까?'),
+        h('p', {}, '3×3 창을 움직이면 아홉 칸의 밝기가 모두 바뀔 수 있습니다. 해리스는 각 칸의 기울기로 그 변화를 추정합니다. 아홉 칸에서 구한 dᵧ², dₓ², dᵧdₓ를 각각 가우시안으로 가중합하면 창 가운데 점의 A와 C가 나옵니다. 다른 점의 C를 구할 때는 창의 중심을 옮깁니다.'),
+        h('p', {}, '각 칸에 가로 [−1, 0, 1]을 놓으면 dₓ = 오른쪽 − 왼쪽입니다. 세로로 놓으면 dᵧ = 아래 − 위입니다. 가운데 밝기는 0을 곱합니다. 이 실습은 필터에 적힌 계수를 그대로 씁니다.'),
+        h('p', { class: 'caption' }, '아래 표는 실습에서 고른 점을 따라 바뀝니다. 창 가장자리의 기울기를 구할 때는 창 밖의 밝기도 읽습니다. 영상 밖의 밝기는 0으로 처리합니다.'),
+        gradients);
+      root.querySelector('.mod-head').after(gradCard);
       let f = APP.parseGrid(F43), pt = [7, 7], k = 0.04, show = 'p', frame = null, HR = null;
       const MAPS = { dy: ['d_y', 'dy', 2], dx: ['d_x', 'dx', 2], dyy: ['d_y²', 'dyy', 4], dxx: ['d_x²', 'dxx', 4], dyx: ['d_y·d_x', 'dyx', 4], p: ['G⊛d_y² = p', 'p', 1], q: ['G⊛d_x² = q', 'q', 1], r: ['G⊛d_yd_x = r', 'r', 1], C: ['C (식 4.9)', 'C', 0.2] };
       const CODE = [
@@ -203,7 +211,17 @@
         const [y0, x0] = pt, fr = [], G = CV.BOOK_G;
         const nb = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) nb.push([j, i]);
         const at = (mp, y, x) => (CV.inside(f, y, x) ? HR[mp][y][x] : 0);
-        fr.push({ line: 1, nb: true, vars: { y: y0, x: x0, 'd_y(y,x)': at('dy', y0, x0), 'd_x(y,x)': at('dx', y0, x0) }, show: 'dy', note: `d<sub>y</sub>(y,x) = f(y+1,x) − f(y−1,x), d<sub>x</sub>(y,x) = f(y,x+1) − f(y,x−1). 점 (${y0}, ${x0}) 주위 3×3에서 이 값들을 G로 가중 평균합니다.` });
+        const brightness = (y, x) => CV.inside(f, y, x) ? f[y][x] : 0;
+        gradients.replaceChildren(UI.dataTable(['창 안의 위치 (행, 열)', 'dₓ = 오른쪽 − 왼쪽', 'dᵧ = 아래 − 위'],
+          nb.map(([j, i]) => {
+            const y = y0 + j, x = x0 + i;
+            const label = `(${y}, ${x})${j === 0 && i === 0 ? ' · 가운데' : ''}`;
+            if (!CV.inside(f, y, x)) return [label, '영상 밖 → 0', '영상 밖 → 0'];
+            return [label,
+              `${brightness(y, x + 1)} − ${brightness(y, x - 1)} = ${HR.dx[y][x]}`,
+              `${brightness(y + 1, x)} − ${brightness(y - 1, x)} = ${HR.dy[y][x]}`];
+          })));
+        fr.push({ line: 1, nb: true, vars: { y: y0, x: x0, 'd_y(y,x)': at('dy', y0, x0), 'd_x(y,x)': at('dx', y0, x0) }, show: 'dy', note: `d<sub>y</sub>(y,x) = f(y+1,x) − f(y−1,x), d<sub>x</sub>(y,x) = f(y,x+1) − f(y,x−1). 위 표에서 주변 3×3의 미분을 모두 확인할 수 있습니다. 다음 단계에서 제곱과 곱을 만든 뒤 G로 가중합합니다.` });
         let acc = { p: 0, q: 0, r: 0 };
         [['p', 'dyy', 2, 'd_y²'], ['q', 'dxx', 3, 'd_x²'], ['r', 'dyx', 4, 'd_y·d_x']].forEach(([key, src, line, nm]) => {
           for (const [j, i] of nb) {
