@@ -44,12 +44,13 @@ const Hess3D = (() => {
     const loading = h('p', { class: 'sift3d-loading', role: 'status' }, '입체 화면을 준비하고 있습니다.');
     stage.append(overlay, loading);
     const title = h('h3'), note = h('p'), formula = h('div', { class: 'sift3d-formula mono' }), values = h('dl', { class: 'sift3d-values' }), detail = h('p', { class: 'note' });
+    const calculation = HessianSteps.mount('3D 예제에서 고른 점: 의사 코드 계산');
     const table = h('div'), caption = h('p', { class: 'sift3d-caption' });
     const views = [['image', '원본 밝기'], ['trace', 'trace(H) = 합'], ['det', 'det(H) = 곱'], ['both', '나란히 비교']];
     const tabs = views.map(([id, text], n) => h('button', { class: 'sift3d-tab', type: 'button', 'aria-pressed': String(id === view), onclick: () => { view = id; refresh(); setCamera(false); } }, h('span', {}, String(n + 1)), text));
     const pointBtns = model.points.map(p => h('button', { class: 'btn', type: 'button', onclick: () => { sel = p; refresh(); } }, p.name));
     const panel = h('section', { class: 'card sift3d', 'aria-label': 'det(H)와 trace(H)를 입체로 비교하기' },
-      h('div', { class: 'sift3d-heading' }, h('div', {}, h('h2', {}, 'det(H)와 trace(H)를 입체로 비교하기'), h('p', {}, '같은 헤시안 H에서 출발합니다. 대각 두 값을 더하면 trace(LOG, 식 4.13), 곱하면 det(식 4.12)입니다. 높이가 값입니다.')), h('span', { class: 'pill' }, 'Three.js')),
+      h('div', { class: 'sift3d-heading' }, h('div', {}, h('h2', {}, 'det(H)와 trace(H)를 입체로 비교하기'), h('p', {}, '같은 헤시안 H에서 출발합니다. 대각 두 값을 더하면 trace입니다. 대각선 곱에서 혼합 미분의 제곱을 빼면 det입니다. 높이가 값입니다.')), h('span', { class: 'pill' }, 'Three.js')),
       h('nav', { class: 'sift3d-tabs', 'aria-label': '보기 선택' }, tabs),
       h('div', { class: 'sift3d-settings' }, h('span', { class: 'caption' }, '비교할 점'), ...pointBtns),
       h('div', { class: 'sift3d-layout' },
@@ -58,18 +59,20 @@ const Hess3D = (() => {
           h('button', { class: 'btn', type: 'button', onclick: () => setCamera(true) }, '위에서 보기'),
           h('span', { class: 'caption' }, '드래그로 회전 · 휠로 확대 · 면을 누르면 그 픽셀 값')), caption),
         h('div', { class: 'sift3d-explain' }, title, note, formula, values, detail)),
-      table,
+      h('button', { class: 'btn', type: 'button', onclick: () => calculation.panel.scrollIntoView({ block: 'start' }) }, '이 점의 계산 과정 보기'),
+      calculation.panel, table,
       h('p', { class: 'sift3d-footnote' }, `σ = ${SIG}로 스무딩한 ${N}×${N} 예제 영상입니다. 높이와 색은 각 맵의 |최댓값|으로 나눈 값입니다(주황 +, 파랑 −). 밝은 블롭 중심에서 trace는 음수(골짜기), det는 양수(봉우리)입니다. 부호보다 크기를 보세요.`));
     function refresh() {
       if (stopped) return;
       tabs.forEach((b, n) => b.setAttribute('aria-pressed', String(views[n][0] === view)));
       pointBtns.forEach((b, n) => b.classList.toggle('primary', model.points[n] === sel));
       const v = at(model, sel.y, sel.x, CV);
+      calculation.update({ image: model.image, H: model.H, sigma: SIG, y: sel.y, x: sel.x });
       title.textContent = `${sel.name || '선택한 픽셀'} (x=${sel.x}, y=${sel.y})`;
       note.textContent = verdict(v);
       formula.textContent = `H = | ${fmt(v.dyy)}  ${fmt(v.dyx)} |\n    | ${fmt(v.dyx)}  ${fmt(v.dxx)} |\n\ntrace = d_yy + d_xx = ${fmt(v.dyy)} + ${fmt(v.dxx)} = ${fmt(v.trace)}\ndet   = d_yy·d_xx − d_yx² = ${fmt(v.dyy)}×${fmt(v.dxx)} − ${fmt(v.dyx)}² = ${fmt(v.det)}`;
       values.replaceChildren(...[['고유값 λ1, λ2', `${fmt(v.l1)}, ${fmt(v.l2)}`], ['λ1 + λ2', `${fmt(v.l1 + v.l2)} = trace`], ['λ1 × λ2', `${fmt(v.l1 * v.l2)} = det`], ['trace / 최댓값', fmt(v.nt)], ['det / 최댓값', fmt(v.nd)]].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
-      detail.textContent = '고유값은 두 주된 방향의 휜 정도입니다. trace는 그 합, det는 그 곱입니다. 에지는 한 고유값만 커서 합은 남고 곱은 0이 됩니다. 그래서 det(SURF)는 에지를 저절로 거르고, trace(LOG·DoG를 쓰는 SIFT)는 에지 응답을 따로 제거해야 합니다.';
+      detail.textContent = '고유값은 두 주된 방향의 휜 정도입니다. trace는 그 합, det는 그 곱입니다. 에지는 한 고유값만 커서 합은 남고 곱은 0이 됩니다. 직선 에지의 이상적인 경우에는 한 방향의 고유값이 0에 가까워 det가 작습니다. 실제 영상에서는 별도의 후보 판정도 필요합니다.';
       const rows = model.points.map(p => { const q = at(model, p.y, p.x, CV); return [p.name, fmt(q.dyy), fmt(q.dxx), fmt(q.dyx), fmt(q.nt), fmt(q.nd)]; });
       table.replaceChildren(h('h3', { style: { margin: '20px 0 8px' } }, '네 점 한눈에 보기 (최댓값으로 나눈 값)'), UI.dataTable(['점', 'd_yy', 'd_xx', 'd_yx', 'trace', 'det'], rows),
         h('p', { class: 'caption' }, `|값| ≥ ${THR}×최댓값인 픽셀 수: trace ${model.counts.trace}개, det ${model.counts.det}개. trace는 에지를 따라 줄 전체가 걸립니다.`));

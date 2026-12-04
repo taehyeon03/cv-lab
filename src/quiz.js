@@ -1,5 +1,5 @@
 const QUIZ = (() => {
-  const names = { mean: '평균 필터', median: '중앙값 필터', histogram: '히스토그램', sobel: '소벨 에지', eigen: '고윳값·고유벡터 (4강)', harrisEig: '특징 가능성 C — 고윳값으로 (4강)', harrisDet: '특징 가능성 C — det·trace로 (4강)' };
+  const names = { ...HandQuiz.names, mean: '평균 필터', median: '중앙값 필터', histogram: '히스토그램', sobel: '소벨 에지', eigen: '고윳값·고유벡터 (4강)', harrisEig: '특징 가능성 C — 고윳값으로 (4강)', harrisDet: '특징 가능성 C — det·trace로 (4강)' };
   // 2×2 symmetric A = [[p r][r q]] with integer eigenvalues λ1 ≥ λ2 ≥ 0 (a second moment matrix is never negative)
   const NICE = [];
   for (let p = 0; p <= 8; p++) for (let q = 0; q <= 8; q++) for (let r = -4; r <= 4; r++) {
@@ -26,6 +26,7 @@ const QUIZ = (() => {
   const judge = (l1, l2) => (l1 < 0.5 ? '두 고윳값 모두 0에 가까움 → 평탄한 곳' : l2 < 0.2 * l1 ? '하나만 큼 → 에지' : '둘 다 큼 → 코너(특징점)');
   const show = n => Number.isInteger(n) ? String(n) : String(Number(n.toFixed(6)));
   function generate(type, difficulty = 'easy', rng = Math.random) {
+    if (HandQuiz.names[type]) return HandQuiz.generate(type, difficulty, rng);
     const normal = difficulty === 'normal';
     const a = Array.from({ length: type === 'histogram' ? 6 : 9 }, () => Math.floor(rng() * (type === 'histogram' ? 4 : 9)));
     const q = { type, title: names[type], prompt: '', given: Array.from({ length: a.length / 3 }, (_, i) => a.slice(i * 3, i * 3 + 3).join('   ')).join('\n'), answers: [], labels: [], steps: [] };
@@ -113,46 +114,89 @@ const QUIZ = (() => {
   function grade(q, raw) {
     return q.answers.map((expected, i) => {
       const value = parseAnswer(raw[i]);
-      const tolerance = (q.type === 'sobel' && i === 2) || (q.type.startsWith('harris') && q.labels[i] === 'C') ? 0.0051 : 1e-6;
+      const tolerance = q.tolerance ?? ((q.type === 'sobel' && i === 2) || (q.type.startsWith('harris') && q.labels[i] === 'C') ? 0.0051 : 1e-6);
       return { valid: value !== null, correct: value !== null && Math.abs(value - expected) <= tolerance, expected, value };
     });
   }
+  function renderGrid(g) {
+    const { h } = UI;
+    const table = h('table', { class: 'quiz-matrix' }, h('caption', {}, g.title));
+    table.append(h('tr', {}, h('th', {}, '행/열'), ...g.cells[0].map((_,x)=>h('th', { scope:'col' }, String(x+1)))));
+    g.cells.forEach((row,y)=>table.append(h('tr', {}, h('th', { scope:'row' }, String(y+1)), ...row.map((v,x)=>h('td', { class:g.center?.[0]===y&&g.center?.[1]===x?'quiz-center':'' }, v===null?'·':String(v))))));
+    return h('div',{class:'tablewrap quiz-grid-wrap'},table);
+  }
   function panel(topics = Object.keys(names), def = topics[0], idp = 'practice') {
     const { h } = UI;
-    let topic = def, difficulty = 'easy', q, inputs = [];
-    const problem = h('div', { class: 'card' });
+    let topic = def, difficulty = 'easy', q, inputs = [], chapterFilter = 'all';
+    const problem = h('div', { class: 'card quiz-problem' });
     const feedback = h('div', { 'aria-live': 'polite', role: 'status' });
     const solution = h('div', { class: 'card', id: idp + '-solution' }); solution.hidden = true;
     const reveal = h('button', { type: 'button', class: 'btn', 'aria-expanded': 'false', 'aria-controls': idp + '-solution', onclick: () => {
       solution.hidden = !solution.hidden; reveal.setAttribute('aria-expanded', String(!solution.hidden)); reveal.textContent = solution.hidden ? '풀이 보기' : '풀이 닫기';
     } }, '풀이 보기');
     function fresh() {
+      levelSelect.disabled = !!HandQuiz.names[topic];
+      if (levelSelect.disabled) { difficulty = 'easy'; levelSelect.value = 'easy'; }
       q = generate(topic, difficulty); inputs = [];
       feedback.replaceChildren(); solution.hidden = true; reveal.setAttribute('aria-expanded', 'false'); reveal.textContent = '풀이 보기';
-      const fields = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '12px' } });
+      const fields = h('div', { class:'quiz-fields' }), wrappers=[];
       q.labels.forEach((label, i) => {
-        const input = h('input', { id: `${idp}-answer-${i}`, type: 'text', autocomplete: 'off', placeholder: '예: 3 또는 7/9', style: { width: '100%', boxSizing: 'border-box', padding: '10px' }, oninput: () => feedback.replaceChildren() });
+        const input = h('input', { id: `${idp}-answer-${i}`, type: 'text', autocomplete: 'off', placeholder: q.answerGrid&&i<q.answerGrid.positions.length?'?':'숫자 또는 분수', oninput: () => {feedback.replaceChildren();input.classList.remove('quiz-correct','quiz-wrong');input.removeAttribute('aria-invalid');} });
         inputs.push(input);
-        fields.append(h('div', {}, h('label', { for: input.id }, label), input));
+        wrappers.push(h('div', {}, h('label', { for: input.id }, label), input));
       });
+      const gridCount=q.answerGrid?.positions.length||0;
+      if(q.answerGrid){
+        const ag=q.answerGrid, table=h('table',{class:'quiz-matrix quiz-answer-grid'},h('caption',{},'답안 격자 · 각 칸에 직접 입력하세요'));
+        table.append(h('tr',{},h('th',{},'행/열'),...Array.from({length:ag.cols},(_,x)=>h('th',{scope:'col'},String(x+1)))));
+        for(let y=0;y<ag.rows;y++){
+          const tr=h('tr',{},h('th',{scope:'row'},String(y+1)));
+          for(let x=0;x<ag.cols;x++){
+            const i=ag.positions.findIndex(([j,k])=>j===y&&k===x),td=h('td');
+            if(i<0)td.textContent='·';else{const label=wrappers[i].querySelector('label');label.className='quiz-sr';td.append(label,inputs[i]);}
+            tr.append(td);
+          }
+          table.append(tr);
+        }
+        fields.append(h('div',{class:'tablewrap quiz-answer-wrap'},table));
+      }
+      const extras=h('div',{class:'quiz-scalar-fields'},...wrappers.slice(gridCount));fields.append(extras);
       const form = h('form', { onsubmit: e => {
         e.preventDefault();
         const results = grade(q, inputs.map(x => x.value));
-        feedback.replaceChildren(h('p', {}, results.every(x => x.correct) ? '모두 정답입니다!' : '입력한 답을 확인하세요.'), ...results.map((r, i) => h('p', {}, `${q.labels[i]}: ${!r.valid ? '숫자 또는 분수를 입력하세요. 분모는 0일 수 없습니다.' : r.correct ? '정답 ✓' : '오답 — 다시 계산해 보세요.'}`)));
-      } }, fields, h('p', { class: 'caption' }, '분수와 소수 입력 가능 · 음수는 - 기호 사용'), h('button', { class: 'btn', type: 'submit' }, '채점하기'));
-      problem.replaceChildren(h('h2', {}, q.title), h('p', { style: { whiteSpace: 'pre-line' } }, q.prompt), h('pre', { style: { fontSize: '22px', lineHeight: '1.8', overflowX: 'auto' }, 'aria-label': '입력 화소 행렬' }, q.given), form);
-      solution.replaceChildren(h('h2', {}, '단계별 풀이'), h('ol', {}, q.steps.map(s => h('li', { style: { marginBottom: '12px', overflowWrap: 'anywhere' } }, s))));
+        results.forEach((r,i)=>{inputs[i].classList.toggle('quiz-correct',r.correct);inputs[i].classList.toggle('quiz-wrong',!r.correct);inputs[i].setAttribute('aria-invalid',String(!r.correct));});
+        feedback.replaceChildren(h('p', {}, results.every(x => x.correct) ? '모두 정답입니다!' : `${results.filter(r=>r.correct).length} / ${results.length}개 정답입니다. 표시한 칸을 다시 확인하세요.`),
+          ...(gridCount?[h('p',{class:'caption'},'격자에서 초록 테두리는 정답, 빨간 테두리는 오답 또는 빈칸입니다. 각 칸의 입력값은 그대로 남아 있습니다.')]:[]),
+          ...results.slice(gridCount).map((r,i) => h('p', {}, `${q.labels[i+gridCount]}: ${!r.valid ? '숫자 또는 분수를 입력하세요. 분모는 0일 수 없습니다.' : r.correct ? '정답 ✓' : '오답 — 다시 계산해 보세요.'}`)));
+      } }, fields, h('p', { class: 'caption' }, q.tolerance?'분수 입력 가능 · 소수는 최소 넷째 자리까지 쓰거나 셋째 자리에서 반올림하세요.':'분수와 소수 입력 가능 · 음수는 - 기호 사용'), h('button', { class: 'btn', type: 'submit' }, '채점하기'));
+      problem.replaceChildren(h('h2', {}, q.title), ...(q.predicted?[h('span',{class:'pill'},'교재 기반 예상 문제')]:[]), h('p', { style: { whiteSpace: 'pre-line' } }, q.prompt),
+        ...(q.given?[h('pre', { class:'quiz-given', 'aria-label': '주어진 값' }, q.given)]:[]),
+        h('div',{class:'quiz-given-grids'},...(q.grids||[]).map(renderGrid)),form);
+      solution.replaceChildren(h('h2', {}, '단계별 풀이'), ...(q.solutionGrids||[]).map(renderGrid),h('ol', {}, q.steps.map(s => h('li', { style: { marginBottom: '12px', overflowWrap: 'anywhere' } }, s))));
     }
-    const typeSelect = h('select', { id: idp + '-topic', onchange: e => { topic = e.target.value; fresh(); } }, topics.map(v => h('option', { value: v }, names[v])));
-    typeSelect.value = topic;
+    const typeSelect = h('select', { id: idp + '-topic', onchange: e => { topic = e.target.value; fresh(); } });
+    const oldChapter={mean:'2',median:'2',histogram:'2',sobel:'3',eigen:'4',harrisEig:'4',harrisDet:'4'};
+    const getChapter=t=>HandQuiz.chapter(t)||oldChapter[t];
+    function populate(){
+      typeSelect.replaceChildren();
+      const visible=topics.filter(t=>chapterFilter==='all'||getChapter(t)===chapterFilter);
+      for(const ch of ['2','3','4','5']){
+        const ts=visible.filter(t=>getChapter(t)===ch);if(!ts.length)continue;
+        typeSelect.append(h('optgroup',{label:`${ch}강`},...ts.map(t=>h('option',{value:t},names[t]))));
+      }
+      if(!visible.includes(topic))topic=visible[0];typeSelect.value=topic;
+    }
+    const chapterSelect=h('select',{id:idp+'-chapter',onchange:e=>{chapterFilter=e.target.value;populate();fresh();}},...['all','2','3','4','5'].map(c=>h('option',{value:c},c==='all'?'모든 챕터':`${c}강`)));
     const levelSelect = h('select', { id: idp + '-level', onchange: e => { difficulty = e.target.value; fresh(); } }, h('option', { value: 'easy' }, '쉬움 · 기본 계산'), h('option', { value: 'normal' }, '보통 · 추가 계산'));
-    fresh();
-    return h('div', { class: 'stack' }, h('div', { class: 'card', style: { display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' } }, h('label', { for: idp + '-topic' }, '문제 유형'), typeSelect, h('label', { for: idp + '-level' }, '난이도'), levelSelect, h('button', { type: 'button', class: 'btn', onclick: fresh }, '새 문제')), problem, feedback, h('div', {}, reveal), solution);
+    populate();fresh();
+    return h('div', { class: 'stack quiz-panel' }, h('div', { class: 'card quiz-controls' }, ...(topics.length>7?[h('label',{for:idp+'-chapter'},'챕터'),chapterSelect]:[]),h('label', { for: idp + '-topic' }, '문제 유형'), typeSelect, h('label', { for: idp + '-level' }, '난이도'), levelSelect, h('button', { type: 'button', class: 'btn', onclick: fresh }, '새 문제')), problem, feedback, h('div', {}, reveal), solution);
   }
   function mount(root) {
     const { h } = UI;
-    root.append(h('header', { class: 'mod-head' }, h('div', { class: 'mod-num' }, '연습'), h('h1', {}, '손으로 푸는 문제')), h('p', { class: 'lead' }, '작은 행렬과 정수로 직접 계산해 보세요. 쉬움은 약 3~5분, 보통은 약 5~10분입니다. 답을 제출한 뒤 다시 시도하거나 단계별 풀이를 확인할 수 있습니다.'), panel());
+    root.append(h('header', { class: 'mod-head' }, h('div', { class: 'mod-num' }, '연습'), h('h1', {}, '손으로 푸는 문제')), h('p', { class: 'lead' }, '교재의 작은 격자와 주어진 값으로 직접 계산해 보세요. 새 문제는 사용자가 설명한 시험 형식을 참고한 예상 문제입니다. 실제 기출이나 출제 확정 문제는 아닙니다. 챕터를 고른 뒤 빈 격자와 중간 계산을 채우세요. 풀이는 버튼을 눌렀을 때만 표시됩니다.'), panel());
   }
   return { generate, parseAnswer, grade, mount, panel, NICE };
 })();
-if (typeof APP !== 'undefined') APP.mod({ id: 'practice', ch: 'practice', num: '연습', title: '손으로 푸는 문제', src: '2강 · 3강 · 4강 계산 연습', blurb: '출제 · 답안 채점 · 단계별 풀이', mount: QUIZ.mount });
+if (typeof APP !== 'undefined') APP.mod({ id: 'practice', ch: 'practice', num: '연습', title: '손으로 푸는 문제', src: '2강 · 3강 · 4강 · 5강 계산 연습', blurb: '출제 · 답안 채점 · 단계별 풀이', mount: QUIZ.mount });
+
+if (typeof module !== 'undefined') module.exports = QUIZ;
