@@ -22,13 +22,17 @@ const HandQuiz = (() => {
     meanShiftHand: '5강 · 창 안의 평균으로 이동',
     watershedHand: '5강 · 큐 순서와 유역 번호',
     graphcutHand: '5강 · 경로별 흐름과 최소 절단',
+    graphcutEdges: '5강 · 3×3 그래프의 에지 개수',
+    graphcutTerminal: '5강 · S와 T에 연결된 가중치',
+    graphcutPair: '5강 · 이웃 화소의 가중치',
+    graphcutCost: '5강 · 절단 비용과 화소의 분류',
   };
   const byModule = {
     otsu: ['binaryGrid'], conv: ['convCenter'], morph: ['morphGrid'], deriv: ['derivative'],
     zc: ['zeroCross'], sobel: ['nmsCenter'], canny: ['cannyGrid'],
     hessian: ['hessianGrid', 'hessianValues'], susan: ['susanGrid'], sift: ['siftNeighbors', 'siftScale'], surf: ['integralGrid'],
     kmeans: ['kmeansHand'], splitmerge: ['quadtreeHand'], mst: ['mstHand'], ncut: ['ncutHand'],
-    meanshift: ['meanShiftHand'], watershed: ['watershedHand'], graphcut: ['graphcutHand'],
+    meanshift: ['meanShiftHand'], watershed: ['watershedHand'], graphcut: ['graphcutEdges', 'graphcutTerminal', 'graphcutPair', 'graphcutCost', 'graphcutHand'],
   };
   const chapter = type => names[type]?.slice(0, 1);
   const show = n => Number(n.toFixed(6)).toString();
@@ -159,6 +163,28 @@ const HandQuiz = (() => {
     } else if(type==='watershedHand'){
       q.prompt='1차원 에지 강도에서 최저점 위치 1과 5를 각각 유역 1과 2로 초기화합니다. 이웃은 좌우만 봅니다. 번호 없는 이웃을 큐에 넣고, 에지 강도가 가장 작은 위치부터 꺼냅니다. 번호가 있는 이웃 유역이 하나면 그 번호, 둘이면 댐(0)을 씁니다. 큐에서 꺼내는 다섯 위치와 최종 번호 격자를 쓰세요. 위치 번호는 0부터 시작합니다.';
       q.grids=[{title:'에지 강도 · 위치 0~6',cells:[[3,0,2,6,4,0,1]]}];if(typeof wsTerrainSVG==='function')q.svg=wsTerrainSVG([3,0,2,6,4,0,1],[1,5]);q.answers=[6,2,0,4,3,1,1,1,0,2,2,2];q.labels=['첫 번째 꺼낸 위치','두 번째 꺼낸 위치','세 번째 꺼낸 위치','네 번째 꺼낸 위치','다섯 번째 꺼낸 위치',...Array.from({length:7},(_,i)=>`최종 위치 ${i}의 번호`)];q.steps=['초기 큐: 위치6(강도1), 위치2(2), 위치0(3), 위치4(4).','위치2를 꺼내면 위치3(강도6)이 큐에 추가됩니다. 꺼낸 순서는 6,2,0,4,3입니다.','위치3은 유역1과 유역2를 모두 만나 댐(0)입니다. 최종: 1 1 1 0 2 2 2'];
+    } else if(type==='graphcutEdges'){
+      q.prompt='3×3 영상에서 상하좌우로 이웃한 화소만 서로 연결합니다. 각 화소는 S와 T에도 각각 연결됩니다. 화소 사이의 에지 수, S에 연결된 에지 수, T에 연결된 에지 수, 전체 에지 수를 구하세요. 화소 사이의 에지는 무방향이며 한 번만 셉니다.';
+      q.grids=[{title:'3×3 영상 · 숫자는 명암값',cells:[[2,8,3],[2,7,9],[1,1,2]]}];
+      q.answers=[12,9,9,30];q.labels=['화소 사이 에지 수','S에 연결된 에지 수','T에 연결된 에지 수','전체 에지 수'];
+      q.steps=['가로 에지는 한 행에 2개씩 3행이므로 6개입니다.','세로 에지도 한 열에 2개씩 3열이므로 6개입니다. 화소 사이 에지는 모두 12개입니다.','화소 9개가 S와 T에 각각 연결되므로 9개씩입니다.','전체 에지는 12+9+9=30개입니다.'];
+    } else if(type==='graphcutTerminal'){
+      const bg=int(1,4),obj=int(1,4);
+      q.prompt='아직 분류하지 않은 화소 p의 명암값이 7입니다. 아래 조건부 확률은 이미 주어졌습니다. λ=1입니다. w(p,S)=λ·[−ln P(7|background)], w(p,T)=λ·[−ln P(7|object)]를 이용해 두 가중치를 구하세요. ln(e⁻ᵏ)=−k입니다.';
+      q.given=`P(7|background)=e^(-${bg})\nP(7|object)=e^(-${obj})\nλ=1`;q.answers=[bg,obj];q.labels=['w(p,S)','w(p,T)'];
+      q.steps=[`w(p,S)=−ln(e^(−${bg}))=${bg}. 이 선을 끊으면 p는 T 쪽에 남아 배경이 됩니다.`,`w(p,T)=−ln(e^(−${obj}))=${obj}. 이 선을 끊으면 p는 S 쪽에 남아 물체가 됩니다.`, '주어진 값은 조건부 확률입니다. 계산한 가중치는 절단 비용입니다.'];
+    } else if(type==='graphcutPair'){
+      const same=rng()<.5, p=int(2,7),qv=same?p:p+1;
+      q.prompt='이웃한 화소 p와 q의 명암값이 주어졌습니다. σ=1, d(p,q)=1입니다. w(p,q)=exp(−(f(p)−f(q))²/(2σ²))·d(p,q)를 사용하세요. 지수의 값과 가중치를 구하세요. exp(0)=1, exp(−1/2)≈0.6065입니다.';
+      q.given=`f(p)=${p}, f(q)=${qv}\nσ=1, d(p,q)=1`;q.answers=[same?0:-.5,same?1:Math.exp(-.5)];q.labels=['지수의 값','w(p,q)'];q.tolerance=.0001;
+      q.steps=[`명암 차이의 제곱: (${p}−${qv})²=${same?0:1}`,`지수=−${same?0:1}/(2×1²)=${same?0:-.5}`,`w(p,q)=exp(${same?0:-.5})×1≈${same?'1':'0.6065'}. 이 값은 두 화소 사이를 끊는 비용입니다.`];
+    } else if(type==='graphcutCost'){
+      const a=int(1,4),b=int(1,4),c=int(1,4),d=int(1,4),edge=int(1,4);
+      const costs=[b+d,b+c+edge,a+d+edge,a+c];
+      q.prompt='화소 p와 q는 각각 S 쪽(물체) 또는 T 쪽(배경)에 속합니다. 서로 다른 쪽에 있는 두 노드 사이의 선만 끊고, 그 가중치를 한 번씩 더합니다. 네 가지 배치의 비용과 최소 비용을 구하세요. S 쪽=물체, T 쪽=배경입니다.';
+      q.given=`w(p,S)=${a}, w(p,T)=${b}\nw(q,S)=${c}, w(q,T)=${d}\nw(p,q)=${edge}`;
+      q.answers=[...costs,Math.min(...costs)];q.labels=['p·q 모두 물체','p 물체, q 배경','p 배경, q 물체','p·q 모두 배경','최소 절단 비용'];
+      q.steps=[`둘 다 물체: p–T와 q–T를 끊어 ${b}+${d}=${costs[0]}`,`p 물체, q 배경: p–T, q–S, p–q를 끊어 ${b}+${c}+${edge}=${costs[1]}`,`p 배경, q 물체: p–S, q–T, p–q를 끊어 ${a}+${d}+${edge}=${costs[2]}`,`둘 다 배경: p–S와 q–S를 끊어 ${a}+${c}=${costs[3]}`,`네 비용 중 최솟값은 ${Math.min(...costs)}입니다. 같은 최솟값이 있으면 최소 절단이 여러 개입니다.`];
     } else if(type==='graphcutHand'){
       const s=int(1,3);q.prompt='방향 그래프의 용량입니다. 제시한 경로 순서대로 남은 용량의 최솟값만큼 흐름을 보내세요. 각 경로의 추가 흐름, 최대 흐름, 절단 {s}|{a,b,t}의 용량을 구하세요.';
       q.given=`s→a: ${3*s}, s→b: ${2*s}\na→b: ${s}, a→t: ${2*s}, b→t: ${3*s}\n경로 순서: s→a→t / s→b→t / s→a→b→t`;if(typeof gcNetSVG==='function')q.svg=gcNetSVG({sa:3*s,sb:2*s,ab:s,at:2*s,bt:3*s},true);q.answers=[2*s,2*s,s,5*s,5*s];q.labels=['첫 경로의 추가 흐름','둘째 경로의 추가 흐름','셋째 경로의 추가 흐름','최대 흐름','절단 용량'];q.steps=[`용량: s→a ${3*s}, s→b ${2*s}, a→b ${s}, a→t ${2*s}, b→t ${3*s}. 규칙: 한 경로로 보낼 양 = 그 경로 에지들의 "남은 용량" 중 최솟값(병목). 보낸 만큼 남은 용량에서 뺍니다.`,
