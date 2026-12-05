@@ -7185,7 +7185,7 @@ const MSTHand = (() => {
       } }, '채점');
       const show = h('button', { class: 'btn', type: 'button', onclick: () => { fields.forEach(f => { f.el.value = num(f.ans); mark(f.el, true); }); dSel.value = okD; cSel.value = okC; mark(dSel, true); mark(cSel, true); msg.textContent = ''; explain(); } }, '정답 보기');
       body.replaceChildren(
-        h('p', { class: 'kmh-given mono' }, `C₁ = {${b.A.map(i => 'v' + i).join(', ')}},  C₂ = {${b.B.map(i => 'v' + i).join(', ')}},  k = ${b.k}`),
+        h('p', { class: 'kmh-given mono' }, `C1 = {${b.A.map(i => 'v' + i).join(', ')}},  C2 = {${b.B.map(i => 'v' + i).join(', ')}},  k = ${b.k}`),
         h('div', { class: 'row', style: { gap: '18px', alignItems: 'flex-start' } }, grid,
           h('div', { class: 'msth-fields' }, ...fields.map(f => h('label', {}, h('span', {}, f.label), f.el)), h('label', {}, h('span', {}, 'D(C₁, C₂)'), dSel), h('label', {}, h('span', {}, '결론'), cSel))),
         h('div', { class: 'controls' }, check, show), msg, why);
