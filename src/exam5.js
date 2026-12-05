@@ -14,6 +14,25 @@ function wsTerrainSVG(e, minima) {
   g += `<line x1="34" x2="${W - 6}" y1="${base}" y2="${base}" stroke="var(--ink)"/><text x="40" y="${base + 34}" font-size="11" fill="var(--muted)">아래 숫자 = 위치, 막대 높이·숫자 = 에지 강도, 파란 물 = 처음 번호를 받는 최저점(높이 0)</text>`;
   return g + '</svg>';
 }
+// small s–a–b–t flow network for graph-cut hand problems; caps = {sa, sb, ab, at, bt}; cut draws the {s}|{a,b,t} line
+function gcNetSVG(c, cut) {
+  const P = { s: [50, 110], a: [200, 45], b: [200, 175], t: [350, 110] };
+  const E = [['s', 'a', c.sa], ['s', 'b', c.sb], ['a', 'b', c.ab], ['a', 't', c.at], ['b', 't', c.bt]];
+  let g = `<svg viewBox="0 0 400 220" width="400" role="img" aria-label="소스 s, 싱크 t, 노드 a, b의 방향 그래프와 용량"><defs><marker id="gcah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
+  if (cut) g += `<path d="M118 10 C 125 80, 125 140, 118 210" fill="none" stroke="var(--bad)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="128" y="206" font-size="12" fill="var(--bad)">절단 {s} | {a, b, t}</text>`;
+  E.forEach(([u, v, w]) => {
+    const [x1, y1] = P[u], [x2, y2] = P[v], d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    const sx = x1 + ux * 22, sy = y1 + uy * 22, ex = x2 - ux * 24, ey = y2 - uy * 24, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    g += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="var(--ink)" stroke-width="2" marker-end="url(#gcah)"/>`;
+    g += `<rect x="${mx - 14}" y="${my - 12}" width="28" height="22" rx="5" fill="var(--surface)" stroke="var(--rule)"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${w}</text>`;
+  });
+  Object.entries(P).forEach(([k, [x, y]]) => {
+    const fill = k === 's' ? 'color-mix(in srgb, var(--orange) 45%, var(--surface))' : k === 't' ? 'color-mix(in srgb, var(--neg) 40%, var(--surface))' : 'var(--surface-2)';
+    g += `<circle cx="${x}" cy="${y}" r="20" fill="${fill}" stroke="var(--ink)"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${k}</text>`;
+  });
+  g += `<text x="50" y="148" text-anchor="middle" font-size="11" fill="var(--muted)">소스(물체)</text><text x="350" y="148" text-anchor="middle" font-size="11" fill="var(--muted)">싱크(배경)</text>`;
+  return g + '</svg>';
+}
 const EXAM5 = {
   otsu2: {
     points: [
@@ -92,7 +111,7 @@ const EXAM5 = {
       '화소–터미널 가중치: P(색 | 배경)이 <b>작을수록 −ln 값이 커져</b> 배경과 무관 → <b>물체(소스) 쪽 가중치</b>가 커집니다. 사용자가 칠한 화소는 100(무조건 그쪽), 0(절대 아님)으로 고정합니다.',
       '값(확률)은 주어지고, 각 화소 v마다 대소 비교로 계산하면 됩니다.',
     ],
-    q: '용량: s→a 3, s→b 2, a→b 1, a→t 2, b→t 3. 최대 흐름과 최소 절단을 구하시오.',
+    q: '용량: s→a 3, s→b 2, a→b 1, a→t 2, b→t 3. 최대 흐름과 최소 절단을 구하시오.<div class="quiz-figure">' + gcNetSVG({ sa: 3, sb: 2, ab: 1, at: 2, bt: 3 }, false) + '</div>',
     a: '경로 s→a→t: 2, s→b→t: 2, s→a→b→t: 1 → <b>최대 흐름 5</b><br>최소 절단: {s} | {a, b, t} → 끊는 에지 s→a(3) + s→b(2) = <b>5</b> (최대 흐름과 같음)',
   },
 };
