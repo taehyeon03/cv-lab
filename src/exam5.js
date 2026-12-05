@@ -1,4 +1,19 @@
 // Chapter 5 exam focus: what to be able to do by hand, plus one practice problem per algorithm page.
+// 1-D edge strength as a terrain bar chart; the given minima get a basin number and water (shared with hand problems)
+function wsTerrainSVG(e, minima) {
+  const n = e.length, cw = 40, base = 170, unit = 18, W = n * cw + 50, mx = Math.max(...e);
+  let g = `<svg viewBox="0 0 ${W} 215" width="${W}" role="img" aria-label="에지 강도를 높이로 세운 지형. 최저점에 유역 번호">`;
+  for (let lv = 1; lv <= mx; lv++) g += `<line x1="34" x2="${W - 6}" y1="${base - lv * unit}" y2="${base - lv * unit}" stroke="var(--rule)" stroke-dasharray="2 4"/><text x="28" y="${base - lv * unit + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${lv}</text>`;
+  e.forEach((v, i) => {
+    const x = 40 + i * cw, h = Math.max(v * unit, 3), b = minima.indexOf(i);
+    g += `<rect x="${x}" y="${base - h}" width="${cw - 6}" height="${h}" fill="#a08a6a" opacity="0.85"/>`;
+    if (b >= 0) g += `<rect x="${x}" y="${base - h - 16}" width="${cw - 6}" height="16" fill="#3b82f6" opacity="0.75"/><text x="${x + (cw - 6) / 2}" y="${base - h - 22}" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">유역${b + 1}</text>`;
+    g += `<text x="${x + (cw - 6) / 2}" y="${base - h + (v ? 15 : -4)}" text-anchor="middle" font-size="13" font-weight="600" fill="${v ? '#fff' : 'var(--ink)'}">${b >= 0 ? '' : v}</text>`;
+    g += `<text x="${x + (cw - 6) / 2}" y="${base + 16}" text-anchor="middle" font-size="12" fill="var(--muted)">${i}</text>`;
+  });
+  g += `<line x1="34" x2="${W - 6}" y1="${base}" y2="${base}" stroke="var(--ink)"/><text x="40" y="${base + 34}" font-size="11" fill="var(--muted)">아래 숫자 = 위치, 막대 높이·숫자 = 에지 강도, 파란 물 = 처음 번호를 받는 최저점(높이 0)</text>`;
+  return g + '</svg>';
+}
 const EXAM5 = {
   otsu2: {
     points: [
@@ -59,7 +74,7 @@ const EXAM5 = {
       '<b>우선순위 큐에 들어가고 나오는 순서</b>를 그릴 수 있어야 합니다. 시험 문제로 낼 가능성이 높습니다.',
       '규칙: 최저점에 번호 → 그 이웃을 에지 강도 순으로 큐에 삽입 → 가장 작은 것부터 꺼내 이웃의 번호가 <b>하나뿐이면 그 번호</b>, <b>둘 이상이면 워터셰드(댐)</b> → 번호 없는 이웃을 큐에 삽입.',
     ],
-    q: '1차원 에지 강도 e = [3, 0, 2, 6, 4, 0, 1, 7, 5, 0, 8] (위치 0~10). 큐에서 꺼내는 순서와 각 위치의 결과(유역 번호 또는 댐)를 쓰시오.',
+    q: '1차원 에지 강도 e = [3, 0, 2, 6, 4, 0, 1, 7, 5, 0, 8] (위치 0~10). 큐에서 꺼내는 순서와 각 위치의 결과(유역 번호 또는 댐)를 쓰시오.<div class="quiz-figure">' + wsTerrainSVG([3, 0, 2, 6, 4, 0, 1, 7, 5, 0, 8], [1, 5, 9]) + '</div>',
     a: '최저점: 위치 1 → 유역1, 5 → 유역2, 9 → 유역3<br>처음 큐(작은 순): 6(1), 2(2), 0(3), 4(4), 8(5), 10(8)<br>6 → 유역2, 7(7) 삽입 / 2 → 유역1, 3(6) 삽입 / 0 → 유역1 / 4 → 유역2 / 8 → 유역3 / 3 → 이웃이 유역1·2 → <b>댐</b> / 7 → 이웃이 유역2·3 → <b>댐</b> / 10 → 유역3<br>결과: <span class="mono">1 1 1 댐 2 2 2 댐 3 3 3</span>',
   },
   snake: {
