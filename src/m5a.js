@@ -304,7 +304,7 @@ const SEG5UI = (() => {
         let svg = `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="4진 트리">`;
         const walk = n => { const [x, y] = pos.get(n.id); n.children.forEach((c, i) => { const [cx, cy] = pos.get(c.id); svg += `<line x1="${x}" y1="${y}" x2="${cx}" y2="${cy}" stroke="var(--rule)" stroke-width="1.5"/><text x="${(x + cx) / 2 + (i - 1.5) * 2}" y="${(y + cy) / 2 - 3}" font-size="10" fill="var(--muted)">${i + 1}</text>`; walk(c); }); };
         walk(res.root);
-        const draw1 = n => { const [x, y] = pos.get(n.id), vis = frame && frame.done && (frame.done.has(n.id) || n.children.length); const leaf = !n.children.length; const cur = frame && frame.node && frame.node.id === n.id; const fill = !vis && leaf ? 'var(--surface-2)' : leaf ? (n.mean >= 0.5 ? 'var(--cell-on)' : 'var(--cell-bg)') : 'var(--faint)'; svg += `<circle cx="${x}" cy="${y}" r="${cur ? 10 : 8}" fill="${fill}" stroke="${cur ? 'var(--orange)' : 'var(--ink)'}" stroke-width="${cur ? 3 : 1.2}"/>`; n.children.forEach(draw1); };
+        const draw1 = n => { const [x, y] = pos.get(n.id), vis = frame && frame.done && (frame.done.has(n.id) || n.children.length); const leaf = !n.children.length; const cur = frame && frame.node && frame.node.id === n.id; const fill = !vis && leaf ? 'var(--surface-2)' : leaf ? (n.mean >= 0.5 ? 'var(--cell-on)' : 'var(--cell-bg)') : 'var(--faint)'; const pending = !vis && leaf; svg += `<circle cx="${x}" cy="${y}" r="${cur ? 10 : 8}" fill="${pending ? 'none' : fill}" stroke="${cur ? 'var(--orange)' : pending ? 'var(--muted)' : 'var(--ink)'}" stroke-width="${cur ? 3 : 1.2}"${pending ? ' stroke-dasharray="3 3"' : ''}/>`; n.children.forEach(draw1); };
         draw1(res.root);
         treeBox.innerHTML = svg + '</svg>';
       }
@@ -325,7 +325,7 @@ const SEG5UI = (() => {
       root.append(h('div', { class: 'lab' },
         h('div', { class: 'stack' },
           h('div', { class: 'card' }, h('div', { class: 'controls' }, h('button', { class: 'btn', type: 'button', onclick: () => { f = FIG57.map(r => r.slice()); rebuild(); } }, '그림 5-7 영상으로'), UI.labeled('최소 넓이 s', UI.select([[1, '1 (끝까지)'], [4, '4 (2×2에서 멈춤)']], s, v => { s = +v; rebuild(); }, 'sm-s'))),
-            h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col' }, h('span', { class: 'caption' }, '입력 (클릭 0↔1) — 음영: 지금 검사하는 블록'), g.el), h('div', { class: 'col', style: { flex: '1 1 360px' } }, h('span', { class: 'caption' }, '4진 트리 — ● 흑 단말, ○ 백 단말, 회색: 다시 나눈 노드 (선 위 숫자 = 자식 번호)'), treeBox))),
+            h('div', { class: 'row', style: { marginTop: '10px' } }, h('div', { class: 'col' }, h('span', { class: 'caption' }, '입력 (클릭 0↔1) — 음영: 지금 검사하는 블록'), g.el), h('div', { class: 'col', style: { flex: '1 1 360px' } }, h('span', { class: 'caption' }, '4진 트리 — ● 흑 단말, ○ 백 단말, 회색: 다시 나눈 노드, 점선 원: 아직 검사 전 (선 위 숫자 = 자식 번호: 1 오른쪽 위, 2 오른쪽 아래, 3 왼쪽 아래, 4 왼쪽 위)'), treeBox))),
           h('div', { class: 'card' }, h('h3', {}, '명암 영상에서는?'), h('div', { class: 'controls' }, pk.el, UI.slider({ label: 'Q의 T', min: 2, max: 80, step: 2, value: Tg, id: 'sm-t', oninput: v => { Tg = v; real(); } }), UI.slider({ label: '최소 블록', min: 1, max: 8, step: 1, value: sg, id: 'sm-sg', fmt: v => v + '×' + v, oninput: v => { sg = v; real(); } })),
             h('div', { class: 'row', style: { marginTop: '10px' } }, ivA.el, ivB.el, ivC.el), gInfo)),
         h('div', { class: 'stack' }, st.panel)));
