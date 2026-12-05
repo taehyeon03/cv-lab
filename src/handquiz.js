@@ -201,8 +201,19 @@ const HandQuiz = (() => {
   function attach(root, m) {
     const topics=byModule[m.id];if(!topics)return;
     const {h}=UI;
+    const graphcutIntro = m.id === 'graphcut' ? h('div', {class:'card', style:'margin: 1rem 0;'},
+      h('h3', {}, '문제 풀기 전: 그래프에서 에지 찾기'),
+      h('p', {}, '아래는 2×2 영상을 그래프로 바꾼 예시입니다. 숫자는 각 화소의 명암값입니다. 원은 화소를 나타내는 노드입니다.'),
+      h('div', {style:'overflow-x:auto;', html:`<svg viewBox="0 0 480 240" role="img" aria-labelledby="gc-intro-title gc-intro-desc" style="display:block;width:100%;max-width:480px;min-width:310px;height:auto"><title id="gc-intro-title">2×2 영상의 그래프</title><desc id="gc-intro-desc">화소 네 개가 가로와 세로로 연결되어 있습니다. 각 화소는 S와 T에도 연결됩니다. 가운데 7과 8을 잇는 선과 7과 S와 T를 잇는 선에 이름이 붙어 있습니다.</desc><g stroke="var(--rule)" stroke-width="2"><line x1="70" y1="120" x2="190" y2="65"/><line x1="70" y1="120" x2="190" y2="175"/><line x1="70" y1="120" x2="300" y2="65"/><line x1="70" y1="120" x2="300" y2="175"/><line x1="410" y1="120" x2="190" y2="65"/><line x1="410" y1="120" x2="190" y2="175"/><line x1="410" y1="120" x2="300" y2="65"/><line x1="410" y1="120" x2="300" y2="175"/></g><g stroke="var(--ink)" stroke-width="3"><line x1="190" y1="65" x2="300" y2="65"/><line x1="190" y1="175" x2="300" y2="175"/><line x1="190" y1="65" x2="190" y2="175"/><line x1="300" y1="65" x2="300" y2="175"/></g><g fill="var(--surface)" stroke="var(--ink)" stroke-width="2"><circle cx="70" cy="120" r="22"/><circle cx="410" cy="120" r="22"/><circle cx="190" cy="65" r="20"/><circle cx="300" cy="65" r="20"/><circle cx="190" cy="175" r="20"/><circle cx="300" cy="175" r="20"/></g><g fill="var(--ink)" font-size="16" text-anchor="middle" font-weight="700"><text x="70" y="126">S</text><text x="410" y="126">T</text><text x="190" y="71">7</text><text x="300" y="71">8</text><text x="190" y="181">2</text><text x="300" y="181">3</text></g><g fill="var(--ink)" font-size="14" text-anchor="middle"><text x="245" y="53">w(p,q)</text><text x="190" y="29">p</text><text x="300" y="29">q</text><text x="70" y="158">물체 쪽</text><text x="410" y="158">배경 쪽</text><text x="245" y="220">굵은 선: 화소 사이 에지</text></g></svg>`}),
+      h('p', {}, '선 하나가 에지 하나입니다. 굵은 선은 상하좌우로 이웃한 두 화소를 연결합니다. 예를 들어 7과 8을 잇는 선이 에지입니다. 대각선으로 이웃한 화소는 이 예시에서 연결하지 않습니다.'),
+      h('p', {}, '옅은 선은 화소와 S 또는 T를 연결합니다. 화소 7은 S와 T에 각각 선 하나로 연결되어 있습니다. 이처럼 모든 화소에 S와 T를 잇는 선이 각각 하나씩 있습니다.'),
+      h('p', {}, 'w(p,q)는 화소 p와 q 사이의 에지를 끊는 비용입니다. w(p,S)는 p와 S 사이의 에지를 끊는 비용입니다. w(p,T)는 p와 T 사이의 에지를 끊는 비용입니다. 화소 안의 7과 8은 명암값이며, 이 비용과 다릅니다.'),
+      h('p', {}, '예를 들어 p와 S를 잇는 선이 절단되면 p는 T 쪽에 남습니다. 그러면 p는 배경으로 분류됩니다. 이때 끊은 선의 비용은 w(p,S)입니다.'),
+      h('p', {class:'caption'}, '여기서 에지는 그래프의 연결선입니다. 밝기가 급격히 변하는 영상의 에지와 구별하세요. 이 예시에는 화소 사이 에지가 가로 2개와 세로 2개로 총 4개 있습니다.')
+    ) : null;
     const section=h('section',{class:'card predicted-practice',id:`hand-${m.id}-section`,'aria-label':'격자로 푸는 예상 문제'},h('h2',{},`${m.title} · 손계산 문제`),
       h('p',{class:'note'},'실제 기출이나 출제 확정 문제가 아닙니다. 사용자가 설명한 시험 형식에 맞춰, 이 단원의 교재 내용으로 만든 손계산 연습입니다. 가우시안 결과나 필요한 미분값은 문제에서 제공합니다.'),
+      ...(graphcutIntro ? [graphcutIntro] : []),
       QUIZ.panel(topics,topics[0],`hand-${m.id}`));
     root.append(section);
     const jump=h('button',{type:'button',class:'btn',onclick:()=>{section.scrollIntoView({block:'start'});section.querySelector('select').focus({preventScroll:true});}},`${m.title} 문제 풀기 ↓`);
