@@ -440,6 +440,43 @@ table.data td.cur { background: var(--hl); }
 .sift3d-grid .sift3d-checked { background: color-mix(in srgb, var(--green) 12%, var(--surface)); }
 .sift-legacy { margin-top: 20px; }
 .sift-legacy > summary { margin-bottom: 10px; }
+
+/* SURF walkthrough (reuses the .sift3d shell) */
+.surfw-stage { min-height: 420px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--rule); padding: 14px; }
+.surfw-controls { margin-top: 10px; flex-wrap: wrap; }
+.surfw-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
+.surfw-row2.narrow { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
+.surfw-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.surfw-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.surfw-fig { margin: 0; min-width: 0; }
+.surfw-fig canvas { display: block; max-width: 100%; border-radius: 4px; }
+.surfw-fig figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.surfw-svg svg { display: block; width: 100%; height: auto; }
+.surfw-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.surfw-table th, .surfw-table td { border: 1px solid var(--rule); padding: 6px; text-align: center; font-weight: 500; }
+.surfw-table th { color: var(--muted); }
+.surfw-table td { background: var(--surface); }
+.surfw-table td b { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.surfw-table td.zero b { color: var(--ok); }
+.surfw-patch { width: 36px; height: 36px; image-rendering: pixelated; border: 1px solid var(--rule); vertical-align: middle; }
+.surfw-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--surface); touch-action: none; user-select: none; -webkit-user-select: none; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.surfw-cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 13px; min-width: 0; }
+.surfw-cell[data-y] { cursor: crosshair; }
+.surfw-cell.in { background: color-mix(in srgb, var(--pos) 26%, var(--surface)); }
+.surfw-cell.corner { background: var(--hl); color: var(--hl-ink); font-weight: 600; }
+.surfw-cell.cA, .surfw-cell.cD { background: color-mix(in srgb, var(--ok) 22%, var(--surface)); color: var(--ink); }
+.surfw-cell.cB, .surfw-cell.cC { background: color-mix(in srgb, var(--bad) 18%, var(--surface)); color: var(--ink); }
+.surfw-cell i { position: absolute; top: 1px; left: 3px; font-style: normal; font-size: 10px; font-weight: 700; font-family: var(--sans); }
+.surfw .sift3d-explain h3 { font-size: 19px; }
+@media (max-width: 900px) {
+  .surfw-row2, .surfw-row2.narrow { grid-template-columns: minmax(0, 1fr); }
+  .surfw-row2.narrow > .surfw-fig:first-child { max-width: 220px; }
+}
+@media (max-width: 600px) {
+  .surfw-stage { padding: 10px; min-height: 0; }
+  .surfw-row3 { gap: 6px; }
+  .surfw-cell { font-size: 11px; }
+}
 @media (max-width: 1200px) {
   .sift3d-layout { grid-template-columns: minmax(0, 1fr); }
   .sift3d-explain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 20px; }
@@ -466,6 +503,12 @@ table.data td.cur { background: var(--hl); }
 }
 
 .sift3d button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.surfanim-player { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.surfanim-player input[type="range"] { flex: 1; min-width: 120px; }
+.surfanim-play { min-width: 7.5em; }
+.surfanim-beats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.surfanim-beats .sift3d-tab { font-size: 13px; padding: 6px 9px; }
+.surfanim .sift3d-camera { flex-wrap: wrap; }
 
 /* k-means by hand: exam-style distance table */
 .kmh { margin: 0 0 18px; }
