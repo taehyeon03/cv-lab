@@ -173,7 +173,7 @@ const QUIZ = (() => {
         ...(q.given?[h('pre', { class:'quiz-given', 'aria-label': '주어진 값' }, q.given)]:[]),
         ...(q.svg?[h('div', { class:'quiz-figure', html: q.svg })]:[]),
         h('div',{class:'quiz-given-grids'},...(q.grids||[]).map(renderGrid)),form);
-      solution.replaceChildren(h('h2', {}, '단계별 풀이'), ...(q.solutionGrids||[]).map(renderGrid),h('ol', {}, q.steps.map(s => h('li', { style: { marginBottom: '12px', overflowWrap: 'anywhere' } }, s))));
+      solution.replaceChildren(h('h2', {}, '단계별 풀이'), ...(q.solutionGrids||[]).map(renderGrid), ...(q.solutionSvg?[h('div',{class:'quiz-figure',html:q.solutionSvg})]:[]),h('ol', {}, q.steps.map(s => h('li', { style: { marginBottom: '12px', overflowWrap: 'anywhere' } }, s))));
     }
     const typeSelect = h('select', { id: idp + '-topic', onchange: e => { topic = e.target.value; fresh(); } });
     const oldChapter={mean:'2',median:'2',histogram:'2',sobel:'3',eigen:'4',harrisEig:'4',harrisDet:'4'};

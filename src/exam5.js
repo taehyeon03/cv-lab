@@ -24,7 +24,7 @@ function gcNetSVG(c, cut) {
     const [x1, y1] = P[u], [x2, y2] = P[v], d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
     const sx = x1 + ux * 22, sy = y1 + uy * 22, ex = x2 - ux * 24, ey = y2 - uy * 24, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     g += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="var(--ink)" stroke-width="2" marker-end="url(#gcah)"/>`;
-    g += `<rect x="${mx - 14}" y="${my - 12}" width="28" height="22" rx="5" fill="var(--surface)" stroke="var(--rule)"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${w}</text>`;
+    const bw = String(w).length > 2 ? 44 : 28; g += `<rect x="${mx - bw / 2}" y="${my - 12}" width="${bw}" height="22" rx="5" fill="var(--surface)" stroke="var(--rule)"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${w}</text>`;
   });
   Object.entries(P).forEach(([k, [x, y]]) => {
     const fill = k === 's' ? 'color-mix(in srgb, var(--orange) 45%, var(--surface))' : k === 't' ? 'color-mix(in srgb, var(--neg) 40%, var(--surface))' : 'var(--surface-2)';
