@@ -65,6 +65,19 @@
         ],
       });
       SEG5UI.flow(root, m, { prev: '5.3 그래프 표현까지는 “어디를 자를 가능성이 높은가”만 말해 줍니다.', idea: '목적 함수 = 모든 이웃 쌍에서 D가 참(거칠지도 세밀하지도 않음). 탐색 = 에지를 정렬해 <b>작은 것부터 한 번씩만</b> 보는 탐욕 알고리즘(O(n)에 가까움).', next: '탐욕적으로 합치기만 하는 대신, 자를 선 전체의 비용을 재는 목적 함수(cut·ncut)를 세우고 최적해를 찾는 방법 → 5.3.2 정규화 절단.' });
+      // concept summary: what each quantity measures and why it is a min or a max
+      root.querySelector('.flow5-why').after(h('div', { class: 'card mst-terms' },
+        h('h3', {}, '개념 정리: intra · mult_intra · diff · D', h('small', {}, '각각 무엇을 재고, 왜 min/max인가')),
+        h('p', { class: 'caption', html: '비유: 화소 = 돌, 에지 가중치 = 돌 사이를 건너는 <b>보폭</b>(명암 차이), 영역 = 서로 건너다닐 수 있는 돌 무리(섬). 원 논문(Felzenszwalb 2004)의 이름을 괄호에 적었습니다.' }),
+        UI.dataTable(['기호', '정의', '뜻', 'min/max인 이유'], [
+          [h('b', {}, 'MST'), '작은 에지부터 골라, 사이클 없이 영역의 모든 화소를 이은 트리', '영역 안을 가장 쉬운 보폭으로만 잇는 길', h('span', { html: '<b>작은 것부터</b> 고름. 우회로가 있는 큰 에지는 빠짐 (예: v6–v7 = 3)' })],
+          [h('b', {}, 'intra(C)'), 'MST 에지 중 최댓값 (Int, internal difference)', h('span', { html: '이 영역이 <b>이미 품고 있는 최대 차이</b>. 평균이 아님' }), h('span', { html: '가장 쉬운 길로 가도 <b>피할 수 없는 가장 큰 한 걸음</b> → max' })],
+          [h('b', {}, 'τ(C) = k/|C|'), 'k ÷ 영역의 화소 수', '작은 영역에 주는 여유', '화소 1~2개인 영역은 intra ≈ 0이라 아무것도 못 합치는 것을 막음'],
+          [h('b', {}, 'mult_intra'), 'min(intra(C₁)+τ(C₁), intra(C₂)+τ(C₂)) (MInt)', h('span', { html: '<b>두 영역 모두</b> "이 정도 차이는 우리 안에도 있다"고 인정하는 허용치' }), '합치려면 둘 다 인정해야 하므로 더 엄격한 쪽 → min'],
+          [h('b', {}, 'diff'), '두 영역 사이 에지 중 최솟값 (Dif)', '두 영역이 가장 가까이 붙은 곳의 차이', '가장 유리한 연결 지점조차 멀면 진짜 경계 → min'],
+          [h('b', {}, 'D(C₁, C₂)'), 'diff > mult_intra 이면 참', h('span', { html: '<b>참</b> = 경계 있음, 따로 둠 / <b>거짓</b> = 경계 없음, 합침' }), '논문의 판정 함수(predicate). 약자는 명시되지 않음 — 판정(Decision)으로 읽으면 자연스러움'],
+        ]),
+        h('p', { class: 'note', html: '<b>한 줄 요약</b>: 영역 안에서 이미 넘나드는 차이(intra)보다 두 영역 사이의 차이(diff)가 확실히 크면 경계, 아니면 같은 영역. 안쪽은 "가장 쉬운 길에서도 피할 수 없는 최대치", 사이는 "가장 가까운 곳의 최소치"로 재서 공정하게 비교합니다. <b>자주 하는 실수</b>: ① intra에 MST가 아닌 모든 에지의 최대를 씀 ② τ의 분모에 영역 화소 수 |C|가 아닌 다른 수를 씀.' })));
       // (1) intra(C) explorer on Fig 5-9
       const E = SEG.gridGraph(F58);
       let C = new Set([1, 6, 7, 11, 12]);

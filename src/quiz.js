@@ -171,6 +171,7 @@ const QUIZ = (() => {
       } }, fields, h('p', { class: 'caption' }, q.tolerance?'분수 입력 가능 · 소수는 최소 넷째 자리까지 쓰거나 셋째 자리에서 반올림하세요.':'분수와 소수 입력 가능 · 음수는 - 기호 사용'), h('button', { class: 'btn', type: 'submit' }, '채점하기'));
       problem.replaceChildren(h('h2', {}, q.title), ...(q.predicted?[h('span',{class:'pill'},'교재 기반 예상 문제')]:[]), h('p', { style: { whiteSpace: 'pre-line' } }, q.prompt),
         ...(q.given?[h('pre', { class:'quiz-given', 'aria-label': '주어진 값' }, q.given)]:[]),
+        ...(q.svg?[h('div', { class:'quiz-figure', html: q.svg })]:[]),
         h('div',{class:'quiz-given-grids'},...(q.grids||[]).map(renderGrid)),form);
       solution.replaceChildren(h('h2', {}, '단계별 풀이'), ...(q.solutionGrids||[]).map(renderGrid),h('ol', {}, q.steps.map(s => h('li', { style: { marginBottom: '12px', overflowWrap: 'anywhere' } }, s))));
     }

@@ -167,6 +167,21 @@ const APP = (() => {
     const after = el.querySelector('.flow5-why') || el.querySelector('.formula-card') || el.querySelector('.lead');
     if (after) after.after(box); else el.prepend(box);
   }
+  // concepts on top, every practice block (exam focus, hand tables, generated hand problems) in one zone at the bottom
+  function gatherPractice(el, m) {
+    const blocks = [...el.querySelectorAll(':scope > .exam-focus, :scope > .card.kmh, :scope > .predicted-practice')];
+    el.querySelectorAll(':scope > .hq-jump').forEach(n => n.remove());
+    if (!blocks.length) return;
+    const zone = h('section', { class: 'practice-zone', id: `practice-${m.id}`, 'aria-label': '문제 풀기' },
+      h('div', { class: 'practice-head' }, h('h2', {}, '문제 풀기'), h('p', { class: 'caption' }, '위에서 개념을 본 뒤, 시험 대비 포인트와 손계산 문제를 차례로 풀어 보세요.')));
+    const order = ['exam-focus', 'kmh', 'predicted-practice'];
+    blocks.sort((a, b) => order.findIndex(c => a.classList.contains(c)) - order.findIndex(c => b.classList.contains(c))).forEach(b => zone.append(b));
+    const pager = el.querySelector(':scope > nav.pager');
+    if (pager) pager.before(zone); else el.append(zone);
+    const head = el.querySelector(':scope > .mod-head');
+    if (head) head.after(h('div', { class: 'practice-jump' }, h('span', { class: 'caption' }, `이 페이지는 위쪽이 개념, 아래쪽이 문제입니다 (문제 블록 ${blocks.length}개).`),
+      h('button', { class: 'btn', type: 'button', onclick: () => zone.scrollIntoView({ block: 'start' }) }, '문제로 바로 가기 ↓')));
+  }
   // plain-language card right under the lead, before the formulas
   function insertEasy(el, e) {
     const [one, like, steps, tryit, terms] = e;
@@ -228,6 +243,7 @@ const APP = (() => {
       if (m) insertPager(el, m);
       if (m && NOTES[m.id]) insertNotes(el, NOTES[m.id]);
       if (m && typeof EXAM5 !== 'undefined' && EXAM5[m.id]) insertExam(el, EXAM5[m.id]);
+      if (m) gatherPractice(el, m);
       UI.typeset(el);
     }
     mounted.get(key).hidden = false;

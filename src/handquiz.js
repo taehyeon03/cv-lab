@@ -151,7 +151,7 @@ const HandQuiz = (() => {
     } else if(type==='ncutHand'){
       const a=int(2,6),b=int(1,4),c=int(1,4),d=int(2,6),cut=b+c,A=2*a+cut,B=2*d+cut;
       q.prompt='무방향 그래프의 에지 가중치가 주어졌습니다. C1={v1,v2}, C2={v3,v4}입니다. cut은 두 영역을 가로지르는 에지를 한 번씩 더합니다. assoc(C1,V)는 C1에 속한 각 정점에서 전체 그래프로 나가는 가중치 합입니다. C1 내부 에지는 양 끝점에서 세므로 두 번 반영됩니다. ncut=cut/assoc(C1,V)+cut/assoc(C2,V)를 구하세요.';
-      q.given=`v1—v2: ${a}\nv1—v3: ${b}\nv2—v4: ${c}\nv3—v4: ${d}\n그 외 에지는 없음`;q.answers=[cut,A,B,cut/A+cut/B];q.labels=['cut','assoc(C1,V)','assoc(C2,V)','ncut (분수 또는 소수 셋째 자리 이상)'];q.tolerance=0.00051;
+      q.given=`v1—v2: ${a}\nv1—v3: ${b}\nv2—v4: ${c}\nv3—v4: ${d}\n그 외 에지는 없음`;q.svg=(()=>{const P={1:[90,50],2:[90,150],3:[290,50],4:[290,150]},E=[[1,2,a,0],[1,3,b,1],[2,4,c,1],[3,4,d,0]];let g=`<svg viewBox="0 0 380 200" width="380" role="img" aria-label="C1={v1,v2}, C2={v3,v4} 그래프. 점선 에지가 cut">`;g+=`<rect x="40" y="18" width="100" height="164" rx="14" fill="color-mix(in srgb, var(--orange) 12%, transparent)" stroke="var(--orange)" stroke-dasharray="4 3"/><text x="90" y="196" text-anchor="middle" font-size="13" fill="var(--ink)">C1</text>`;g+=`<rect x="240" y="18" width="100" height="164" rx="14" fill="color-mix(in srgb, var(--neg) 12%, transparent)" stroke="var(--neg)" stroke-dasharray="4 3"/><text x="290" y="196" text-anchor="middle" font-size="13" fill="var(--ink)">C2</text>`;g+=`<line x1="190" y1="8" x2="190" y2="192" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4"/>`;E.forEach(([p,q2,w,isCut])=>{const[x1,y1]=P[p],[x2,y2]=P[q2],mx=(x1+x2)/2,my=(y1+y2)/2;g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isCut?'var(--bad)':'var(--ink)'}" stroke-width="${isCut?3:2}" ${isCut?'stroke-dasharray="7 4"':''}/><rect x="${mx-13}" y="${my-11}" width="26" height="22" rx="5" fill="var(--surface)" stroke="var(--rule)"/><text x="${mx}" y="${my+5}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${w}</text>`;});[1,2,3,4].forEach(v=>{const[x,y]=P[v];g+=`<circle cx="${x}" cy="${y}" r="20" fill="${v<3?'color-mix(in srgb, var(--orange) 45%, var(--surface))':'color-mix(in srgb, var(--neg) 40%, var(--surface))'}" stroke="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">v${v}</text>`;});return g+`</svg>`;})();q.answers=[cut,A,B,cut/A+cut/B];q.labels=['cut','assoc(C1,V)','assoc(C2,V)','ncut (분수 또는 소수 셋째 자리 이상)'];q.tolerance=0.00051;
       q.steps=[`cut=${b}+${c}=${cut}`,`assoc(C1,V)=(${a}+${b})+(${a}+${c})=${A}`,`assoc(C2,V)=(${d}+${b})+(${d}+${c})=${B}`,`ncut=${cut}/${A}+${cut}/${B}=${show(cut/A+cut/B)}`];
     } else if(type==='meanShiftHand'){
       q.prompt='샘플 {0,1,1.5,2,5,6}에서 y0=0으로 시작합니다. 반경 h=1인 창 [y−1,y+1]의 경계도 포함합니다. 창 안 샘플들의 평균으로 이동하세요. 1회 이동값 y1, 2회 이동값 y2, 수렴값을 구하세요. 밀도 계산 문제가 아니라 위치를 갱신하는 문제입니다.';
@@ -175,7 +175,7 @@ const HandQuiz = (() => {
     root.append(section);
     const jump=h('button',{type:'button',class:'btn',onclick:()=>{section.scrollIntoView({block:'start'});section.querySelector('select').focus({preventScroll:true});}},`${m.title} 문제 풀기 ↓`);
     const header=root.querySelector('.mod-head');
-    if(header)header.after(h('div',{class:'card'},jump,h('p',{class:'caption'},'작은 격자를 보고 직접 계산하세요. 답을 입력한 뒤 채점과 풀이를 확인할 수 있습니다.')));
+    if(header)header.after(h('div',{class:'card hq-jump'},jump,h('p',{class:'caption'},'작은 격자를 보고 직접 계산하세요. 답을 입력한 뒤 채점과 풀이를 확인할 수 있습니다.')));
   }
   return { names, byModule, chapter, generate, attach };
 })();

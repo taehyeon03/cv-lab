@@ -581,3 +581,16 @@ table.data td.cur { background: var(--hl); }
 .quiz-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .quiz-problem { min-width: 0; }
 @media (max-width: 600px) { .quiz-controls select { width: 100%; } .quiz-matrix td { padding: 6px; } .quiz-answer-grid td { padding: 2px; } .quiz-answer-grid input { width: 2.6em; } }
+
+/* practice zone: concepts above, problems gathered at the bottom */
+.practice-jump { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 14px; padding: 8px 12px; border: 1px dashed var(--rule); border-radius: 8px; }
+.practice-zone { margin-top: 32px; padding-top: 18px; border-top: 3px solid var(--orange); }
+.practice-head h2 { margin: 0; font-size: 22px; }
+.practice-head { margin-bottom: 14px; }
+.practice-zone > .card { margin-bottom: 18px; }
+.mst-terms td { vertical-align: top; font-size: 14px; line-height: 1.55; }
+
+.mst-terms table.data { font-family: inherit; font-size: 14px; }
+.mst-terms table.data th, .mst-terms table.data td { text-align: left; padding: 6px 10px; }
+.quiz-figure { margin: 10px 0; overflow-x: auto; }
+.quiz-figure svg { max-width: 100%; height: auto; }
