@@ -594,3 +594,67 @@ table.data td.cur { background: var(--hl); }
 .mst-terms table.data th, .mst-terms table.data td { text-align: left; padding: 6px 10px; }
 .quiz-figure { margin: 10px 0; overflow-x: auto; }
 .quiz-figure svg { max-width: 100%; height: auto; }
+
+/* Lecture questions */
+.mc-link { color: var(--ink); text-decoration: none; display: inline-block; font-weight: 600; }
+.mc-top, .mc-tools, .mc-actions, .mc-kicker, .mc-ref, .mc-stats, .mc-overview h3 {
+  display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap;
+}
+.mc-top { margin: 16px 0; font-size: 14px; }
+.mc-top select { max-width: 100%; min-height: 40px; padding-inline: 10px; }
+.mc-tools { margin-left: auto; }
+.mc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 342px; gap: 20px; align-items: start; }
+.mc-layout .btn, .mc-tools .btn { min-height: 40px; font-size: 14px; }
+.mc-layout button:disabled, .mc-tools button:disabled { opacity: .48; cursor: default; }
+.mc-question { padding: clamp(18px, 2.2vw, 32px); word-break: keep-all; overflow-wrap: anywhere; scroll-margin-top: 64px; }
+.mc-kicker, .mc-ref, .mc-stats { font-size: 13px; color: var(--muted); }
+.mc-kicker b { color: var(--green); }
+.mc-question > h2 { margin: 14px 0 20px; line-height: 1.55; font-size: 20px; }
+.mc-question .quiz-matrix { margin: 0 auto 22px; }
+.mc-question .quiz-matrix caption, .mc-question .quiz-matrix th { display: none; }
+.mc-question .quiz-matrix td { line-height: 1.5; min-width: 44px; }
+.mc-options { display: grid; gap: 9px; }
+.mc-option { border: 1px solid var(--rule); border-radius: 8px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; position: relative; }
+.mc-option:has(:enabled) { cursor: pointer; }
+.mc-option:has(:enabled):hover { border-color: var(--green); }
+.mc-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mc-option:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mc-number { border-radius: 50%; border: 1px solid var(--rule); width: 26px; flex: none; text-align: center; font: 14px/24px var(--mono); }
+.mc-option:has(:checked:enabled) { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 7%, var(--surface)); }
+.mc-option:has(:checked:enabled) .mc-number { background: var(--ink); color: var(--surface); }
+.mc-option strong { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.mc-option[data-result="정답"], .mc-marker[data-status="정답"] {
+  border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface));
+}
+.mc-option[data-result="내 답"], .mc-marker[data-status="오답"] {
+  border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+}
+.mc-actions { margin-top: 20px; gap: 8px; }
+.mc-actions .btn:first-child { margin-right: auto; }
+.mc-actions .mc-primary { color: var(--surface); background: var(--ink); font-weight: 600; }
+.mc-feedback { padding: 16px; margin-top: 18px; border-radius: 8px; background: var(--surface-2); }
+.mc-feedback p { margin: 6px 0 10px; }
+.mc-ref, .mc-overview h3 { justify-content: space-between; }
+.mc-ref a { color: var(--ink); text-underline-offset: 3px; }
+.mc-ok { color: var(--ok); }
+.mc-bad { color: var(--bad); }
+.mc-feedback .mc-summary { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-weight: 600; }
+.mc-overview progress { display: block; width: 100%; height: 8px; margin-bottom: 10px; accent-color: var(--green); }
+.mc-overview .caption { display: block; }
+.mc-overview .btn { font-size: 12px; border: none; text-decoration: underline; padding: 0; color: var(--muted); }
+.mc-track { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 6px; margin: 16px 0; }
+.mc-marker { border: 1px solid var(--rule); background: var(--surface-2); cursor: pointer; border-radius: 6px; font: 13px/32px var(--mono); padding: 0; }
+.mc-marker:hover { border-color: var(--ink); }
+.mc-marker[aria-current] { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media(max-width:1110px) {
+  .mc-layout { grid-template-columns: minmax(0, 1fr); }
+  .mc-track { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
+}
+@media(max-width:620px) {
+  .mc-top select { font-size: 16px; width: 100%; min-width: 0; }
+  .mc-top label { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .mc-question { padding: 15px; }
+  .mc-question > h2 { font-size: 17px; }
+  .mc-actions .btn { padding-inline: 7px; }
+  .mc-option { padding: 11px 9px; gap: 8px; }
+}

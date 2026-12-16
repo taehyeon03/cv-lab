@@ -196,7 +196,7 @@ const QUIZ = (() => {
     const { h } = UI;
     root.append(h('header', { class: 'mod-head' }, h('div', { class: 'mod-num' }, '연습'), h('h1', {}, '손으로 푸는 문제')), h('p', { class: 'lead' }, '교재의 작은 격자와 주어진 값으로 직접 계산해 보세요. 새 문제는 사용자가 설명한 시험 형식을 참고한 예상 문제입니다. 실제 기출이나 출제 확정 문제는 아닙니다. 챕터를 고른 뒤 빈 격자와 중간 계산을 채우세요. 풀이는 버튼을 눌렀을 때만 표시됩니다.'), panel());
   }
-  return { generate, parseAnswer, grade, mount, panel, NICE };
+  return { generate, parseAnswer, grade, mount, panel, renderGrid, NICE };
 })();
 if (typeof APP !== 'undefined') APP.mod({ id: 'practice', ch: 'practice', num: '연습', title: '손으로 푸는 문제', src: '2강 · 3강 · 4강 · 5강 계산 연습', blurb: '출제 · 답안 채점 · 단계별 풀이', mount: QUIZ.mount });
 

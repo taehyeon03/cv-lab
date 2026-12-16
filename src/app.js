@@ -32,6 +32,7 @@ const APP = (() => {
       slidebar(),
       h('p', { class: 'lead', html: '각 페이지는 <b>① 강의자료의 수식</b>, <b>② 값을 직접 바꿀 수 있는 시각화</b>, <b>③ 교재 의사 코드와 한 줄씩 맞춰 보는 단계 실행기</b>로 되어 있습니다. 단계 실행기는 Python Tutor처럼 ◀ ▶ 버튼(또는 키보드 ← →)으로 한 단계씩 움직이며, 지금 실행 중인 코드 줄이 노란색으로 표시되고 변수 값과 호출 스택이 함께 바뀝니다. 격자의 숫자는 대부분 클릭해서 바꿀 수 있습니다.' }),
     );
+    root.append(h('p', {}, h('a', { class: 'btn mc-link', href: '#mcq' }, '기말 대비 객관식 풀기 · 해리스 코너부터 5장까지 →')));
     const FLOW = [
       ['2강', '영상처리', '화소 값을 다듬는다', '히스토그램·이진화·필터(컨볼루션)·모폴로지 — 뒤의 모든 장이 쓰는 기본 도구', 'hist'],
       ['3강', '에지 검출', '밝기가 급변하는 곳을 찾는다', '미분 → 가우시안·LOG → 캐니 → 에지를 선분으로 (허프·RANSAC)', 'deriv'],
@@ -171,15 +172,24 @@ const APP = (() => {
   function gatherPractice(el, m) {
     const blocks = [...el.querySelectorAll(':scope > .exam-focus, :scope > .card.kmh, :scope > .predicted-practice')];
     el.querySelectorAll(':scope > .hq-jump').forEach(n => n.remove());
-    if (!blocks.length) return;
+    if (m.id === 'practice') {
+      el.querySelector('.mod-head').after(h('p', {}, h('a', { class: 'btn mc-link', href: '#mcq' }, '객관식 풀기 →')));
+      return;
+    }
+    const count = ChoiceQuiz.count(m.id);
+    const choiceLink = count && h('a', { class: 'btn mc-link', href: '#mcq/' + m.id }, '객관식 ' + count + '문항 풀기 →');
+    const head = el.querySelector(':scope > .mod-head');
+    if (!blocks.length) {
+      if (choiceLink) head.after(h('div', { class: 'practice-jump' }, choiceLink));
+      return;
+    }
     const zone = h('section', { class: 'practice-zone', id: `practice-${m.id}`, 'aria-label': '문제 풀기' },
       h('div', { class: 'practice-head' }, h('h2', {}, '문제 풀기'), h('p', { class: 'caption' }, '위에서 개념을 본 뒤, 시험 대비 포인트와 손계산 문제를 차례로 풀어 보세요.')));
     const order = ['exam-focus', 'kmh', 'predicted-practice'];
     blocks.sort((a, b) => order.findIndex(c => a.classList.contains(c)) - order.findIndex(c => b.classList.contains(c))).forEach(b => zone.append(b));
     const pager = el.querySelector(':scope > nav.pager');
     if (pager) pager.before(zone); else el.append(zone);
-    const head = el.querySelector(':scope > .mod-head');
-    if (head) head.after(h('div', { class: 'practice-jump' }, h('span', { class: 'caption' }, `이 페이지는 위쪽이 개념, 아래쪽이 문제입니다 (문제 블록 ${blocks.length}개).`),
+    if (head) head.after(h('div', { class: 'practice-jump' }, choiceLink || h('span', { class: 'caption' }, `이 페이지는 위쪽이 개념, 아래쪽이 문제입니다 (문제 블록 ${blocks.length}개).`),
       h('button', { class: 'btn', type: 'button', onclick: () => zone.scrollIntoView({ block: 'start' }) }, '문제로 바로 가기 ↓')));
   }
   // plain-language card right under the lead, before the formulas
@@ -227,7 +237,7 @@ const APP = (() => {
   }
 
   function route() {
-    const id = location.hash.slice(1);
+    const [id, scope] = location.hash.slice(1).split('/');
     const m = mods.find(x => x.id === id);
     const main = document.getElementById('main');
     for (const [, el] of mounted) el.hidden = true;
@@ -247,6 +257,7 @@ const APP = (() => {
       UI.typeset(el);
     }
     mounted.get(key).hidden = false;
+    if (m && m.activate) m.activate(scope);
     document.querySelectorAll('#rail a').forEach(a => a.setAttribute('aria-current', String(a.dataset.id === key)));
     document.getElementById('msel').value = key;
     document.title = m ? `${m.title} · 컴퓨터비전 실습실` : '컴퓨터비전 실습실';

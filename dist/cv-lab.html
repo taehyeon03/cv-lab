@@ -600,6 +600,70 @@ table.data td.cur { background: var(--hl); }
 .mst-terms table.data th, .mst-terms table.data td { text-align: left; padding: 6px 10px; }
 .quiz-figure { margin: 10px 0; overflow-x: auto; }
 .quiz-figure svg { max-width: 100%; height: auto; }
+
+/* Lecture questions */
+.mc-link { color: var(--ink); text-decoration: none; display: inline-block; font-weight: 600; }
+.mc-top, .mc-tools, .mc-actions, .mc-kicker, .mc-ref, .mc-stats, .mc-overview h3 {
+  display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap;
+}
+.mc-top { margin: 16px 0; font-size: 14px; }
+.mc-top select { max-width: 100%; min-height: 40px; padding-inline: 10px; }
+.mc-tools { margin-left: auto; }
+.mc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 342px; gap: 20px; align-items: start; }
+.mc-layout .btn, .mc-tools .btn { min-height: 40px; font-size: 14px; }
+.mc-layout button:disabled, .mc-tools button:disabled { opacity: .48; cursor: default; }
+.mc-question { padding: clamp(18px, 2.2vw, 32px); word-break: keep-all; overflow-wrap: anywhere; scroll-margin-top: 64px; }
+.mc-kicker, .mc-ref, .mc-stats { font-size: 13px; color: var(--muted); }
+.mc-kicker b { color: var(--green); }
+.mc-question > h2 { margin: 14px 0 20px; line-height: 1.55; font-size: 20px; }
+.mc-question .quiz-matrix { margin: 0 auto 22px; }
+.mc-question .quiz-matrix caption, .mc-question .quiz-matrix th { display: none; }
+.mc-question .quiz-matrix td { line-height: 1.5; min-width: 44px; }
+.mc-options { display: grid; gap: 9px; }
+.mc-option { border: 1px solid var(--rule); border-radius: 8px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; position: relative; }
+.mc-option:has(:enabled) { cursor: pointer; }
+.mc-option:has(:enabled):hover { border-color: var(--green); }
+.mc-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mc-option:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mc-number { border-radius: 50%; border: 1px solid var(--rule); width: 26px; flex: none; text-align: center; font: 14px/24px var(--mono); }
+.mc-option:has(:checked:enabled) { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 7%, var(--surface)); }
+.mc-option:has(:checked:enabled) .mc-number { background: var(--ink); color: var(--surface); }
+.mc-option strong { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.mc-option[data-result="정답"], .mc-marker[data-status="정답"] {
+  border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface));
+}
+.mc-option[data-result="내 답"], .mc-marker[data-status="오답"] {
+  border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+}
+.mc-actions { margin-top: 20px; gap: 8px; }
+.mc-actions .btn:first-child { margin-right: auto; }
+.mc-actions .mc-primary { color: var(--surface); background: var(--ink); font-weight: 600; }
+.mc-feedback { padding: 16px; margin-top: 18px; border-radius: 8px; background: var(--surface-2); }
+.mc-feedback p { margin: 6px 0 10px; }
+.mc-ref, .mc-overview h3 { justify-content: space-between; }
+.mc-ref a { color: var(--ink); text-underline-offset: 3px; }
+.mc-ok { color: var(--ok); }
+.mc-bad { color: var(--bad); }
+.mc-feedback .mc-summary { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-weight: 600; }
+.mc-overview progress { display: block; width: 100%; height: 8px; margin-bottom: 10px; accent-color: var(--green); }
+.mc-overview .caption { display: block; }
+.mc-overview .btn { font-size: 12px; border: none; text-decoration: underline; padding: 0; color: var(--muted); }
+.mc-track { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 6px; margin: 16px 0; }
+.mc-marker { border: 1px solid var(--rule); background: var(--surface-2); cursor: pointer; border-radius: 6px; font: 13px/32px var(--mono); padding: 0; }
+.mc-marker:hover { border-color: var(--ink); }
+.mc-marker[aria-current] { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media(max-width:1110px) {
+  .mc-layout { grid-template-columns: minmax(0, 1fr); }
+  .mc-track { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
+}
+@media(max-width:620px) {
+  .mc-top select { font-size: 16px; width: 100%; min-width: 0; }
+  .mc-top label { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .mc-question { padding: 15px; }
+  .mc-question > h2 { font-size: 17px; }
+  .mc-actions .btn { padding-inline: 7px; }
+  .mc-option { padding: 11px 9px; gap: 8px; }
+}
 </style>
 <div class="app">
   <nav class="rail" id="rail" aria-label="단원 목록">
@@ -2203,6 +2267,7 @@ const APP = (() => {
       slidebar(),
       h('p', { class: 'lead', html: '각 페이지는 <b>① 강의자료의 수식</b>, <b>② 값을 직접 바꿀 수 있는 시각화</b>, <b>③ 교재 의사 코드와 한 줄씩 맞춰 보는 단계 실행기</b>로 되어 있습니다. 단계 실행기는 Python Tutor처럼 ◀ ▶ 버튼(또는 키보드 ← →)으로 한 단계씩 움직이며, 지금 실행 중인 코드 줄이 노란색으로 표시되고 변수 값과 호출 스택이 함께 바뀝니다. 격자의 숫자는 대부분 클릭해서 바꿀 수 있습니다.' }),
     );
+    root.append(h('p', {}, h('a', { class: 'btn mc-link', href: '#mcq' }, '기말 대비 객관식 풀기 · 해리스 코너부터 5장까지 →')));
     const FLOW = [
       ['2강', '영상처리', '화소 값을 다듬는다', '히스토그램·이진화·필터(컨볼루션)·모폴로지 — 뒤의 모든 장이 쓰는 기본 도구', 'hist'],
       ['3강', '에지 검출', '밝기가 급변하는 곳을 찾는다', '미분 → 가우시안·LOG → 캐니 → 에지를 선분으로 (허프·RANSAC)', 'deriv'],
@@ -2342,15 +2407,24 @@ const APP = (() => {
   function gatherPractice(el, m) {
     const blocks = [...el.querySelectorAll(':scope > .exam-focus, :scope > .card.kmh, :scope > .predicted-practice')];
     el.querySelectorAll(':scope > .hq-jump').forEach(n => n.remove());
-    if (!blocks.length) return;
+    if (m.id === 'practice') {
+      el.querySelector('.mod-head').after(h('p', {}, h('a', { class: 'btn mc-link', href: '#mcq' }, '객관식 풀기 →')));
+      return;
+    }
+    const count = ChoiceQuiz.count(m.id);
+    const choiceLink = count && h('a', { class: 'btn mc-link', href: '#mcq/' + m.id }, '객관식 ' + count + '문항 풀기 →');
+    const head = el.querySelector(':scope > .mod-head');
+    if (!blocks.length) {
+      if (choiceLink) head.after(h('div', { class: 'practice-jump' }, choiceLink));
+      return;
+    }
     const zone = h('section', { class: 'practice-zone', id: `practice-${m.id}`, 'aria-label': '문제 풀기' },
       h('div', { class: 'practice-head' }, h('h2', {}, '문제 풀기'), h('p', { class: 'caption' }, '위에서 개념을 본 뒤, 시험 대비 포인트와 손계산 문제를 차례로 풀어 보세요.')));
     const order = ['exam-focus', 'kmh', 'predicted-practice'];
     blocks.sort((a, b) => order.findIndex(c => a.classList.contains(c)) - order.findIndex(c => b.classList.contains(c))).forEach(b => zone.append(b));
     const pager = el.querySelector(':scope > nav.pager');
     if (pager) pager.before(zone); else el.append(zone);
-    const head = el.querySelector(':scope > .mod-head');
-    if (head) head.after(h('div', { class: 'practice-jump' }, h('span', { class: 'caption' }, `이 페이지는 위쪽이 개념, 아래쪽이 문제입니다 (문제 블록 ${blocks.length}개).`),
+    if (head) head.after(h('div', { class: 'practice-jump' }, choiceLink || h('span', { class: 'caption' }, `이 페이지는 위쪽이 개념, 아래쪽이 문제입니다 (문제 블록 ${blocks.length}개).`),
       h('button', { class: 'btn', type: 'button', onclick: () => zone.scrollIntoView({ block: 'start' }) }, '문제로 바로 가기 ↓')));
   }
   // plain-language card right under the lead, before the formulas
@@ -2398,7 +2472,7 @@ const APP = (() => {
   }
 
   function route() {
-    const id = location.hash.slice(1);
+    const [id, scope] = location.hash.slice(1).split('/');
     const m = mods.find(x => x.id === id);
     const main = document.getElementById('main');
     for (const [, el] of mounted) el.hidden = true;
@@ -2418,6 +2492,7 @@ const APP = (() => {
       UI.typeset(el);
     }
     mounted.get(key).hidden = false;
+    if (m && m.activate) m.activate(scope);
     document.querySelectorAll('#rail a').forEach(a => a.setAttribute('aria-current', String(a.dataset.id === key)));
     document.getElementById('msel').value = key;
     document.title = m ? `${m.title} · 컴퓨터비전 실습실` : '컴퓨터비전 실습실';
@@ -9405,11 +9480,816 @@ const QUIZ = (() => {
     const { h } = UI;
     root.append(h('header', { class: 'mod-head' }, h('div', { class: 'mod-num' }, '연습'), h('h1', {}, '손으로 푸는 문제')), h('p', { class: 'lead' }, '교재의 작은 격자와 주어진 값으로 직접 계산해 보세요. 새 문제는 사용자가 설명한 시험 형식을 참고한 예상 문제입니다. 실제 기출이나 출제 확정 문제는 아닙니다. 챕터를 고른 뒤 빈 격자와 중간 계산을 채우세요. 풀이는 버튼을 눌렀을 때만 표시됩니다.'), panel());
   }
-  return { generate, parseAnswer, grade, mount, panel, NICE };
+  return { generate, parseAnswer, grade, mount, panel, renderGrid, NICE };
 })();
 if (typeof APP !== 'undefined') APP.mod({ id: 'practice', ch: 'practice', num: '연습', title: '손으로 푸는 문제', src: '2강 · 3강 · 4강 · 5강 계산 연습', blurb: '출제 · 답안 채점 · 단계별 풀이', mount: QUIZ.mount });
 
 if (typeof module !== 'undefined') module.exports = QUIZ;
+
+const CHOICE4A = [
+  {
+    id: 'harris-gradient', topic: 'harris', ref: '4강 15쪽 · 예제 4-2',
+    prompt: '가운데 화소에서 (dᵧ, dₓ)를 구하세요. 세로와 가로에 각각 [−1, 0, 1]을 적힌 순서대로 적용합니다.',
+    grid: [[1, 0, 0], [1, 1, 0], [1, 1, 1]],
+    choices: ['(2, −2)', '(1, −1)', '(−1, 1)', '(0.5, −0.5)'], answer: 1,
+    why: '가운데 열에서 아래 값과 위 값의 차이는 1 − 0 = 1입니다. 가운데 행에서 오른쪽 값과 왼쪽 값의 차이는 0 − 1 = −1입니다. 세 행과 세 열을 모두 더하면 프리윗 필터의 결과가 나옵니다.',
+  },
+  {
+    id: 'harris-shift', topic: 'harris', ref: '4강 12~14쪽 · 식 (4.3)~(4.7)',
+    prompt: '해리스가 한 점의 행렬 A를 구할 때 이동량 (v, u)를 어떻게 정하나요?',
+    choices: ['상하좌우로 한 칸씩 옮깁니다.', '밝기 차이가 가장 큰 방향을 먼저 고릅니다.', '두 값을 모두 0으로 고정합니다.', '이동량을 정하지 않고 창 안의 기울기로 A를 구합니다.'], answer: 3,
+    why: '가상의 이동에 따른 변화량을 (v, u) A (v, u)ᵀ로 근사합니다. 이동량은 행렬 바깥에 있습니다. A를 계산할 때는 창 안의 화소를 순회합니다.',
+  },
+  {
+    id: 'harris-square', topic: 'harris', ref: '4강 12쪽 · 식 (4.3), (4.5)',
+    prompt: '테일러 전개로 밝기의 변화를 근사한 식 (4.5)에 (v dᵧ + u dₓ)²이 나타나는 이유는 무엇인가요?',
+    choices: ['식 (4.3)에서 이미 밝기 차이를 제곱했습니다.', '테일러 전개에서 2차까지 남겼습니다.', '가우시안 가중치를 두 번 적용했습니다.', '가로와 세로로 각각 두 번 미분했습니다.'], answer: 0,
+    why: '식 (4.3)의 제곱 덕분에 밝기의 증가와 감소가 서로 상쇄되지 않습니다. 테일러 전개는 괄호 안의 밝기 차이를 1차식으로 근사합니다.',
+  },
+  {
+    id: 'harris-window', topic: 'harris', ref: '4강 14~16쪽 · 식 (4.7), 그림 4-5',
+    prompt: '3×3 가우시안 마스크로 중심 한 점의 2차 모멘트 행렬을 구합니다. 가운데 화소의 기울기를 구한 뒤 무엇을 더 해야 하나요?',
+    choices: ['중심의 기울기로만 9개의 행렬을 만듭니다.', '중심을 8방향으로 옮겨 가장 작은 차이를 고릅니다.', '주변 8곳의 기울기도 구합니다. 아홉 곳에서 기울기의 제곱과 곱에 가중치를 적용해 더합니다.', '아홉 곳의 밝기를 먼저 더합니다. 그 합을 제곱합니다.'], answer: 2,
+    why: 'A의 각 원소는 3×3 창에 속한 아홉 곳에서 계산한 값의 가중합입니다. 그 결과로 중심 한 곳에 2×2 행렬 하나가 생깁니다.',
+  },
+  {
+    id: 'harris-cross', topic: 'harris', ref: '4강 13~14쪽 · 식 (4.7)',
+    prompt: 'A에서 주대각선 밖에 놓이는 값 r을 구하려고 합니다. 두 화소의 (dᵧ, dₓ)는 (1, −2)와 (2, 1)입니다. 가중치가 각각 0.5라면 r은 얼마인가요?',
+    choices: ['−2', '0', '1', '2.5'], answer: 1,
+    why: '한 화소 안에서 dᵧ와 dₓ를 먼저 곱합니다. 두 곱은 −2와 2입니다. r = 0.5 × (−2) + 0.5 × 2 = 0입니다.',
+  },
+  {
+    id: 'harris-c', topic: 'harris', ref: '4강 18쪽 · 식 (4.9)',
+    prompt: '아래는 2차 모멘트 행렬 A입니다. k = 0.04일 때 해리스 점수 C는 얼마인가요?',
+    grid: [[3, 1], [1, 2]],
+    choices: ['4', '5', '4.8', '3.56'], answer: 0,
+    why: '행렬식은 3 × 2 − 1² = 5입니다. 대각합은 3 + 2 = 5입니다. C = 5 − 0.04 × 5² = 4입니다. 고윳값이 1과 5라면 합이 6이므로 이 행렬과 맞지 않습니다.',
+  },
+  {
+    id: 'harris-candidates', topic: 'harris', ref: '4강 17~19쪽 · 표 4-1, 그림 4-6',
+    prompt: '표 4-1에서 점 a, b, c의 C는 각각 0.1925, 0.0237, 0입니다. 그림 4-6의 조건 C > 0.02만 적용하면 어느 점이 남나요?',
+    choices: ['a만 남습니다.', 'b만 남습니다.', 'a와 b가 남습니다.', '세 점 모두 남습니다.'], answer: 2,
+    why: '점 b도 0.02를 넘습니다. 임계값만으로는 에지에 있는 점이 남을 수 있습니다. 근처에 후보가 몰리면 대표점을 고르는 단계가 필요합니다.',
+  },
+  {
+    id: 'eigen-corner', topic: 'eigen', ref: '4강 17쪽 · 표 4-1',
+    prompt: '같은 영상에서 구한 두 고윳값입니다. 모든 방향으로 조금만 움직여도 밝기가 크게 변하는 곳은 어디인가요?',
+    choices: ['(0, 0)', '(10, 0)', '(9, 0.01)', '(5, 5)'], answer: 3,
+    why: '이동 거리가 같을 때 작은 고윳값은 변화가 가장 작은 방향을 나타냅니다. 그 값까지 크면 어느 방향으로 옮겨도 변화가 큽니다.',
+  },
+  {
+    id: 'eigen-sum', topic: 'eigen', ref: '4강 17~18쪽 · 식 (4.8), (4.9)',
+    prompt: '행렬 A의 특성방정식은 λ² − 7λ + 10 = 0입니다. 대각합과 행렬식을 순서대로 고르세요.',
+    choices: ['7, 10', '−7, 10', '10, 7', '2, 5'], answer: 0,
+    why: '두 근은 2와 5입니다. 대각합은 두 근의 합인 7입니다. 행렬식은 두 근의 곱인 10입니다.',
+  },
+  {
+    id: 'eigen-penalty', topic: 'eigen', ref: '4강 18쪽 · 식 (4.8)',
+    prompt: '두 점 P와 Q의 고윳값은 각각 (25, 1)과 (5, 5)입니다. k = 0.04일 때 어느 쪽의 해리스 점수가 더 큰가요?',
+    choices: ['큰 고윳값이 더 큰 P입니다.', '두 곱이 같으므로 점수도 같습니다.', '고윳값의 합이 더 작은 Q입니다.', '고유벡터를 알아야 판단할 수 있습니다.'], answer: 2,
+    why: '두 곱은 모두 25입니다. P에서는 0.04 × 26²을 뺍니다. Q에서는 0.04 × 10²만 뺍니다. 그래서 Q의 점수가 더 큽니다.',
+  },
+  {
+    id: 'eigen-shortcut', topic: 'eigen', ref: '4강 18쪽 · 식 (4.8), (4.9)',
+    prompt: '해리스 점수를 구할 때 식 (4.9)를 쓰면 무엇이 달라지나요?',
+    choices: ['고윳값 하나를 버립니다.', '고윳값을 직접 구하지 않고 같은 점수를 냅니다.', '에지의 점수를 모두 0으로 바꿉니다.', '가중치 k를 선택할 필요가 없어집니다.'], answer: 1,
+    why: '고윳값의 곱과 합은 각각 행렬식과 대각합입니다. 두 식은 수학적으로 같습니다. 식 (4.9)는 각 화소에서 이차방정식을 풀 필요가 없습니다.',
+  },
+  {
+    id: 'hessian-squared', topic: 'hessian', ref: '4강 14쪽, 20쪽 · 식 (4.7), (4.11)',
+    prompt: '한 행의 밝기가 왼쪽부터 2, 5, 8입니다. 가운데에서 [−1, 0, 1]로 구한 dₓ의 제곱과 [1, −2, 1]로 구한 dₓₓ를 순서대로 고르세요.',
+    choices: ['6, 0', '0, 36', '36, 6', '36, 0'], answer: 3,
+    why: 'dₓ² = (8 − 2)² = 36입니다. 양쪽 구간에서 밝기는 3씩 증가합니다. 기울기가 일정하므로 dₓₓ = 8 − 2 × 5 + 2 = 0입니다.',
+  },
+  {
+    id: 'hessian-order', topic: 'hessian', ref: '4강 20쪽 · 식 (4.11)',
+    prompt: '식 (4.11)에 따라 dᵧₓ(σ)를 계산하는 순서는 무엇인가요?',
+    choices: ['스무딩한 뒤 세로로 미분합니다. 그 결과를 가로로 미분합니다.', '가로와 세로로 각각 한 번 미분한 두 값을 곱합니다.', '세로로 두 번 미분한 값을 제곱합니다.', '두 방향으로 구한 2차 미분값을 더합니다.'], answer: 0,
+    why: 'dᵧₓ는 세로 기울기가 가로로 얼마나 변하는지 나타냅니다. dᵧdₓ는 해리스에서 한 화소의 두 기울기를 곱한 값입니다.',
+  },
+  {
+    id: 'hessian-mixed', topic: 'hessian', ref: '4강 20쪽 · 식 (4.11) 응용 · 웹 실습',
+    prompt: '스무딩을 마친 영상입니다. 화소 간격은 1입니다. 세로와 가로에서 각각 [−1, 0, 1]을 2로 나눈 필터를 쓰면 중심의 dᵧₓ는 얼마인가요?',
+    grid: [[12, 9, 8], [6, 5, 6], [8, 9, 12]],
+    choices: ['8', '4', '−2', '2'], answer: 3,
+    why: '왼쪽 열의 세로 기울기는 (8 − 12) ÷ 2 = −2입니다. 오른쪽 열에서는 (12 − 8) ÷ 2 = 2입니다. 두 열의 거리가 2칸이므로 [2 − (−2)] ÷ 2 = 2입니다.',
+  },
+  {
+    id: 'hessian-scores', topic: 'hessian', ref: '4강 20쪽 · 식 (4.12), (4.13)',
+    prompt: '가우시안으로 스무딩한 영상에서 아래 헤시안 행렬 H를 얻었습니다. 행렬식과 LoG의 값을 순서대로 고르세요.',
+    grid: [[8, 2], [2, 2]],
+    choices: ['10, 12', '12, 10', '16, 10', '12, 12'], answer: 1,
+    why: '행렬식은 8 × 2 − 2² = 12입니다. LoG는 대각합이므로 8 + 2 = 10입니다. 이 두 값은 별개의 점수입니다.',
+  },
+  {
+    id: 'hessian-laplace', topic: 'hessian', ref: '4강 20쪽 · 식 (4.13)',
+    prompt: '스무딩한 영상에 십자 모양의 라플라시안 필터를 적용한 값이 헤시안 행렬의 대각합과 같은 이유는 무엇인가요?',
+    choices: ['혼합 미분을 두 번 더하기 때문입니다.', '행렬의 두 고윳값이 같기 때문입니다.', '가로와 세로의 2차 미분 필터를 더하면 그 필터가 되기 때문입니다.', '가우시안이 혼합 미분값을 항상 0으로 만들기 때문입니다.'], answer: 2,
+    why: '가로와 세로의 2차 미분 필터를 더하면 중심이 −4가 됩니다. 상하좌우는 각각 1입니다. 대각합에는 dᵧₓ가 들어가지 않습니다.',
+  },
+  {
+    id: 'hessian-sign', topic: 'hessian', ref: '4강 20쪽 · 식 (4.12), (4.13)',
+    prompt: '어떤 점에서 dᵧᵧ = −3, dₓₓ = −3, dᵧₓ = 0입니다. 세 미분값의 부호를 모두 뒤집으면 어떻게 되나요?',
+    choices: ['행렬식과 LoG의 부호가 모두 바뀝니다.', '행렬식의 부호만 바뀝니다.', '두 값이 모두 유지됩니다.', 'LoG의 부호만 바뀝니다.'], answer: 3,
+    why: '행렬식은 처음에도 9이고 부호를 뒤집은 뒤에도 9입니다. LoG는 −6에서 6으로 바뀝니다.',
+  },
+  {
+    id: 'susan-area', topic: 'susan', ref: '4강 21쪽 · 그림 4-7',
+    prompt: '그림 4-7에서 a는 삼각형의 꼭짓점에 있습니다. b는 변에 있고 c는 평탄한 배경에 있습니다. 중심과 밝기가 비슷한 영역이 좁은 순서는 무엇인가요?',
+    choices: ['a → b → c', 'c → b → a', 'b → a → c', 'a → c → b'], answer: 0,
+    why: '꼭짓점 a에서는 삼각형이 원의 일부만 차지합니다. 변 b에서는 약 절반을 차지합니다. 배경 c에서는 거의 모든 화소가 중심과 비슷합니다.',
+  },
+  {
+    id: 'susan-mask', topic: 'susan', ref: '4강 21쪽 · 그림 4-8, 식 (4.14)',
+    prompt: '7×7 원형 마스크가 영상 안에 완전히 들어갑니다. 밝기가 모두 같을 때 USAN의 넓이는 얼마인가요?',
+    choices: ['49', '48', '37', '36'], answer: 2,
+    why: '원 안에 있는 칸은 각 행에 3, 5, 7, 7, 7, 5, 3개입니다. 중심도 자기 자신과 밝기가 같으므로 셉니다.',
+  },
+  {
+    id: 'susan-threshold', topic: 'susan', ref: '4강 21쪽 · 식 (4.14) 응용',
+    prompt: '연습용으로 3×3 전체를 비교합니다. t₁ = 2일 때 중심을 포함한 USAN의 넓이는 얼마인가요?',
+    grid: [[8, 11, 50], [9, 10, 60], [70, 80, 12]],
+    choices: ['3', '4', '6', '5'], answer: 3,
+    why: '중심의 밝기는 10입니다. 차이의 절댓값이 2 이하인 8, 9, 10, 11, 12를 셉니다. 차이가 정확히 2인 화소도 포함합니다.',
+  },
+  {
+    id: 'susan-score', topic: 'susan', ref: '4강 21쪽 · 식 (4.15)',
+    prompt: 'USAN의 넓이는 8입니다. t₂ = 18이고 q = 18일 때 점수 C는 얼마인가요?',
+    choices: ['0', '10', '8', '29'], answer: 1,
+    why: '8은 18 이하이므로 q에서 넓이를 뺍니다. C = 18 − 8 = 10입니다. 마스크의 전체 넓이 37에서 빼면 안 됩니다.',
+  },
+  {
+    id: 'susan-equal', topic: 'susan', ref: '4강 21쪽 · 식 (4.15)',
+    prompt: '교안의 식에서 q = 20, t₂ = 18로 따로 정했습니다. USAN의 넓이가 18이면 C는 얼마인가요?',
+    choices: ['18', '0', '2', '20'], answer: 2,
+    why: '조건이 넓이 ≤ t₂이므로 같은 값도 통과합니다. C = 20 − 18 = 2입니다. 웹 실습에서 q와 t₂를 같게 둔 것은 한 가지 설정입니다.',
+  },
+  {
+    id: 'susan-brightness', topic: 'susan', ref: '4강 21쪽 · 식 (4.14), (4.15)',
+    prompt: '원 안의 37칸을 모두 셉니다. t₁을 키워 모든 화소가 중심과 비슷하다고 판정했습니다. q와 t₂는 모두 18입니다. 어떤 결과가 나오나요?',
+    choices: ['넓이가 37이어서 C는 0입니다.', '넓이가 1이어서 C는 17입니다.', '넓이가 37이어서 C는 −19입니다.', '넓이가 0이어서 C는 18입니다.'], answer: 0,
+    why: 't₁을 키우면 더 많은 화소가 밝기 조건을 통과할 수 있습니다. 넓이가 t₂를 넘으면 식 (4.15)는 C를 0으로 둡니다. 실제 코너도 놓칠 수 있습니다.',
+  },
+  {
+    id: 'susan-edge', topic: 'susan', ref: '4강 21쪽 · 식 (4.15) 응용',
+    prompt: '에지에 놓인 점의 USAN 넓이는 19입니다. 웹 실습에서 q와 t₂를 함께 18에서 25로 높이면 C가 어떻게 변하나요?',
+    choices: ['0에서 0으로 유지됩니다.', '0에서 6으로 변합니다.', '0에서 19로 변합니다.', '1에서 6으로 변합니다.'], answer: 1,
+    why: '처음에는 19가 18을 초과하므로 C = 0입니다. 새 조건에서는 C = 25 − 19 = 6입니다. 넓이에 대한 제한을 풀면 에지에도 양의 점수가 생길 수 있습니다.',
+  },
+];
+if (typeof module !== 'undefined') module.exports = CHOICE4A;
+
+const CHOICE4B = [
+  {
+    id: 'locate-neighbors', topic: 'locate', ref: '4강 23~24쪽 · 그림 4-9, 알고리즘 4-1',
+    prompt: '아래 격자는 특징 가능성 값 C를 나타냅니다. 임계값 T는 5입니다. 가운데 점은 어떤 이웃을 사용할 때 비최대 억제를 통과할까요?',
+    grid: [[9, 3, 1], [4, 7, 6], [2, 5, 0]],
+    choices: ['4개와 8개를 쓸 때 모두 통과합니다.', '이웃 8개를 쓸 때만 통과합니다.', '이웃 4개를 쓸 때만 통과합니다.', '두 경우 모두 억제됩니다.'],
+    answer: 2,
+    why: '가운데 값 7은 임계값 5보다 큽니다. 상하좌우에서 가장 큰 값은 6입니다. 대각선까지 비교하면 왼쪽 위의 9가 더 크므로 가운데 점이 억제됩니다.',
+  },
+  {
+    id: 'locate-tie', topic: 'locate', ref: '4강 24쪽 · 알고리즘 4-1의 8행',
+    prompt: '임계값 T는 4입니다. 상하좌우의 이웃만 비교합니다. 어떤 경우에 가운데 점을 특징점 목록에 추가할까요?',
+    choices: ['가운데 값이 4이고 이웃의 최댓값이 3일 때', '가운데 값이 5이고 이웃의 최댓값이 4일 때', '가운데 값이 5이고 이웃의 최댓값이 5일 때', '가운데 값이 6이고 이웃의 최댓값이 7일 때'],
+    answer: 1,
+    why: '가운데 값은 T보다 커야 합니다. 이웃 네 개의 값보다도 각각 커야 합니다. 임계값이나 이웃의 최댓값과 같으면 통과하지 못합니다.',
+  },
+  {
+    id: 'locate-fixed', topic: 'locate', ref: '4강 25~26쪽 · 이동과 회전, 스케일 변화',
+    prompt: '해리스로 관심점을 찾고 있습니다. 카메라를 물체 가까이 옮기자 영상에서 물체가 크게 보입니다. 같은 지점을 다시 찾기 어려운 주된 원인은 무엇일까요?',
+    choices: ['회전할 때마다 두 고윳값의 합이 달라집니다.', '화면에서 물체가 이동하면 미분을 계산할 수 없습니다.', '비최대 억제가 영상 전체에서 한 점만 남깁니다.', '연산자의 크기가 고정되어 물체에서 관찰하는 범위가 달라집니다.'],
+    answer: 3,
+    why: '물체가 커질수록 같은 크기의 창이 물체에서 차지하는 비율은 작아집니다. 이동과 회전에 잘 대응해도 스케일 변화에 대응하려면 관찰 범위를 조절해야 합니다.',
+  },
+  {
+    id: 'scalespace-pyramid', topic: 'scalespace', ref: '4강 29~30쪽 · 그림 4-13, 그림 4-14',
+    prompt: '고래 영상에서 가로와 세로의 화소 수를 그대로 유지하려고 합니다. 그림 4-13에서 세부 무늬를 점차 흐리게 만든 방법은 무엇일까요?',
+    choices: ['가우시안의 σ를 점차 키웁니다.', '영상을 단계마다 절반 크기로 줄입니다.', '같은 영상에서 검출 임계값만 키웁니다.', '가우시안의 σ를 점차 줄입니다.'],
+    answer: 0,
+    why: 'σ를 키우면 더 넓은 범위의 밝기를 평균하므로 세부 무늬가 흐려집니다. 그림 아래쪽의 피라미드는 각 단계에서 영상의 크기도 줄입니다.',
+  },
+  {
+    id: 'scalespace-norm', topic: 'scalespace', ref: '4강 31쪽 · 식 (4.17)',
+    prompt: 'σ = 2에서 가우시안으로 영상을 부드럽게 만들었습니다. 한 점에서 dᵧᵧ = −5이고 dₓₓ = 2입니다. 정규 라플라시안의 값은 얼마일까요?',
+    choices: ['−12', '6', '12', '28'],
+    answer: 2,
+    why: '식 (4.17)은 두 미분값의 합에 절댓값을 씌웁니다. σ² × |−5 + 2| = 4 × 3 = 12입니다. 두 미분값에 따로 절댓값을 씌우면 28이 나옵니다.',
+  },
+  {
+    id: 'scalespace-peak', topic: 'scalespace', ref: '4강 30~31쪽 · 그림 4-14, 그림 4-15',
+    prompt: '크기가 다른 두 원의 중심에서 각각 스케일 축을 따라 정규 라플라시안을 측정했습니다. 두 곡선의 꼭대기 높이가 비슷합니다. 그림 4-15에서 더 큰 원을 어떻게 구별할까요?',
+    choices: ['중심의 x좌표가 큰 원을 고릅니다.', '극점에서 σ가 더 작은 원을 고릅니다.', '곡선의 높이가 비슷하므로 두 원의 크기도 같다고 봅니다.', '극점에서 σ가 더 큰 원을 고릅니다.'],
+    answer: 3,
+    why: '곡선의 꼭대기가 나타나는 가로축의 σ가 물체의 스케일을 알려 줍니다. 그림에서 큰 원의 극점은 작은 원의 극점보다 오른쪽에 있습니다.',
+  },
+  {
+    id: 'harlap-axes', topic: 'harlap', ref: '4강 32쪽 · 식 (4.17), 식 (4.19)',
+    prompt: '해리스 라플라스는 위치와 스케일을 따로 찾습니다. 각 단계에 맞는 계산은 무엇일까요?',
+    choices: ['위치는 정규 라플라시안으로 찾고 스케일은 해리스로 찾습니다.', '위치는 해리스로 찾고 스케일은 정규 라플라시안으로 찾습니다.', '위치와 스케일을 모두 해리스로 찾습니다.', '위치와 스케일을 모두 헤시안의 행렬식으로 찾습니다.'],
+    answer: 1,
+    why: '각 스케일에서 해리스 점수가 주변보다 큰 위치를 먼저 고릅니다. 그 위치에서 스케일을 바꾸며 정규 라플라시안의 극점을 찾습니다.',
+  },
+  {
+    id: 'harlap-sigmas', topic: 'harlap', ref: '4강 32~33쪽 · 식 (4.18), 알고리즘 4-3의 4행',
+    prompt: '해리스 라플라스에서 σₙ = 2이고 s = 0.7입니다. 기울기의 곱을 모을 때 쓰는 σI와 미분할 때 쓰는 σD는 각각 얼마일까요?',
+    choices: ['σI = 2, σD = 1.4', 'σI = 1.4, σD = 2', 'σI = 2, σD = 2.8', 'σI = 1.4, σD = 1.4'],
+    answer: 0,
+    why: '기울기의 곱을 모을 때는 σI = σₙ을 씁니다. 미분할 때는 σD = s × σI = 0.7 × 2 = 1.4를 씁니다. 두 스케일의 역할이 다릅니다.',
+  },
+  {
+    id: 'harlap-reject', topic: 'harlap', ref: '4강 33쪽 · 알고리즘 4-3의 13~17행',
+    prompt: '해리스 점수가 주변보다 큰 후보를 찾았습니다. 현재 σ는 10입니다. 7부터 14까지 정규 라플라시안의 지역 극점이 없습니다. 이 후보를 어떻게 처리할까요?',
+    choices: ['현재 위치와 σ를 그대로 확정합니다.', '구간의 양 끝에서 값이 더 큰 쪽을 고릅니다.', '이 후보를 버리고 다음 후보를 확인합니다.', 'σ를 두 배로 키워 같은 후보를 다시 검사합니다.'],
+    answer: 2,
+    why: '알고리즘은 [0.7σ, 1.4σ]에서 극점을 찾습니다. 이 구간에 극점이 없으면 14행에서 후보를 버립니다. 극점을 찾은 경우에만 새 스케일에서 위치를 다시 조정합니다.',
+  },
+  {
+    id: 'sift-octave', topic: 'sift', ref: '4강 35쪽 · 그림 4-16',
+    prompt: 'SIFT에서 한 옥타브의 첫 영상은 σ₀ = 1.6입니다. 다음 영상으로 넘어갈 때마다 σ에 ∛2를 곱합니다. 세 번 넘어가면 σ₃는 얼마일까요?',
+    choices: ['2.4', '3.2', '4.8', '12.8'],
+    answer: 1,
+    why: '같은 비율을 세 번 곱하면 (∛2)³ = 2입니다. 따라서 σ₃ = 1.6 × 2 = 3.2입니다. 매 단계에서 σ가 두 배가 되는 것은 아닙니다.',
+  },
+  {
+    id: 'sift-difference', topic: 'sift', ref: '4강 36쪽 · 식 (4.20)',
+    prompt: '같은 위치에서 가우시안으로 스무딩한 밝기를 읽었습니다. σᵢ에서 12이고 σᵢ₊₁에서 9입니다. 식 (4.20)의 DoG 값은 얼마일까요?',
+    choices: ['3', '21', '10.5', '−3'],
+    answer: 3,
+    why: '다음 스케일의 영상에서 현재 스케일의 영상을 뺍니다. 9 − 12 = −3입니다. 이 단계에서 절댓값을 씌우면 음의 극점을 구별할 수 없습니다.',
+  },
+  {
+    id: 'sift-levels', topic: 'sift', ref: '4강 35~37쪽 · 그림 4-16, 그림 4-17',
+    prompt: '한 옥타브에 가우시안으로 스무딩한 영상이 6장 있습니다. 이웃한 영상끼리 빼서 DoG를 만들었습니다. 총 몇 장이 생기고 그중 몇 장에서 극점 후보를 찾을까요?',
+    choices: ['5장이 생기고 3장에서 찾습니다.', '6장이 생기고 4장에서 찾습니다.', '5장이 생기고 5장에서 찾습니다.', '4장이 생기고 2장에서 찾습니다.'],
+    answer: 0,
+    why: '영상 6장 사이에는 인접한 쌍이 5개 있습니다. 극점 후보를 검사하려면 위아래 스케일이 모두 필요합니다. 첫 장과 마지막 장은 비교에만 쓰므로 가운데 3장이 남습니다.',
+  },
+  {
+    id: 'sift-extrema', topic: 'sift', ref: '4강 37쪽 · 그림 4-17',
+    prompt: '가운데 DoG 영상에서 후보의 값은 −7입니다. 총 26개 이웃의 값이 모두 −6 이상입니다. 그림 4-17의 비교 단계에서 어떻게 판단할까요?',
+    choices: ['음수이므로 후보에서 제외합니다.', '같은 영상의 이웃 8개와만 비교해 지역 최대로 봅니다.', '모든 이웃보다 작으므로 지역 최소로 남깁니다.', '절댓값이 가장 큰지 모르면 판단할 수 없습니다.'],
+    answer: 2,
+    why: '같은 층의 이웃 8개와 위아래 층의 화소 9개씩을 비교합니다. SIFT는 26개보다 큰 점과 작은 점을 모두 찾습니다. −7은 모든 이웃보다 작습니다.',
+  },
+  {
+    id: 'sift-coordinate', topic: 'sift', ref: '4강 38쪽 · 식 (4.21)',
+    prompt: '옥타브 번호 o = 2에서 키포인트의 위치를 (y′, x′) = (3, 5)로 미세 조정했습니다. 원본 영상에서 이 점의 좌표 (y, x)는 무엇일까요?',
+    choices: ['(12, 20)', '(6, 10)', '(20, 12)', '(3, 5)'],
+    answer: 0,
+    why: '원본 좌표를 구할 때는 두 좌표에 각각 2ᵒ = 4를 곱합니다. y = 3 × 4 = 12이고 x = 5 × 4 = 20입니다. 좌표 순서는 (y, x)입니다.',
+  },
+  {
+    id: 'surf-integral', topic: 'surf', ref: '4강 39쪽 · 그림 4-18, 식 (4.22)',
+    prompt: 'SURF에서 가우시안을 두 번 미분한 필터를 사각형으로 나뉜 마스크로 근사합니다. 적분 영상이 이 계산을 빠르게 하는 이유는 무엇일까요?',
+    choices: ['각 화소에서 헤시안의 고윳값을 미리 구해 둡니다.', '사각형 안의 밝기 합을 누적값 몇 개로 구할 수 있습니다.', '인접한 가우시안 영상 두 장을 빼면 합이 나옵니다.', '마스크가 커지면 비교할 화소를 중앙 한 개로 줄입니다.'],
+    answer: 1,
+    why: '마스크에서 가중치가 같은 사각형별로 밝기를 합산합니다. 적분 영상을 쓰면 사각형의 넓이가 커져도 경계에 대응하는 누적값 네 개로 합을 구할 수 있습니다.',
+  },
+  {
+    id: 'surf-scale', topic: 'surf', ref: '4강 39~40쪽 · 그림 4-18, 그림 4-19',
+    prompt: '교안의 SURF가 여러 스케일에서 헤시안의 행렬식을 근사하는 방법은 무엇일까요?',
+    choices: ['같은 마스크를 쓰면서 원본을 단계마다 절반으로 줄입니다.', '가우시안으로 스무딩한 영상끼리 빼서 DoG를 만듭니다.', '같은 마스크를 쓰면서 검출 임계값만 바꿉니다.', '원본의 크기를 유지하면서 마스크의 크기를 바꿉니다.'],
+    answer: 3,
+    why: 'SURF는 원본의 같은 위치에 크기가 다른 마스크를 적용합니다. 큰 마스크는 더 넓은 범위를 봅니다. 이웃한 영상의 차이를 쓰는 방식은 SIFT에 해당합니다.',
+  },
+  {
+    id: 'surf-octave', topic: 'surf', ref: '4강 40쪽 · 옥타브 구성',
+    prompt: 'SURF의 두 번째 옥타브에서 정사각형 마스크의 한 변은 차례로 15, 27, 39, 51화소입니다. 세 번째 옥타브에서는 어떻게 바뀔까요?',
+    choices: ['27, 51, 75, 99', '27, 39, 51, 63', '15, 39, 63, 87', '51, 75, 99, 123'],
+    answer: 0,
+    why: '직전 옥타브의 두 번째 마스크인 27부터 시작합니다. 증가 폭은 직전의 12에서 두 배인 24가 됩니다. 27에 24씩 더하면 51, 75, 99입니다.',
+  },
+  {
+    id: 'surf-middle', topic: 'surf', ref: '4강 40~41쪽 · 지역 극점 검출',
+    prompt: 'SURF의 첫 번째 옥타브에는 9×9, 15×15, 21×21, 27×27 마스크가 있습니다. 어떤 두 층에서 중심 화소를 극점 후보로 검사할까요?',
+    choices: ['9×9와 15×15', '9×9와 27×27', '15×15와 21×21', '21×21과 27×27'],
+    answer: 2,
+    why: '후보가 속한 층보다 작은 스케일과 큰 스케일이 모두 필요합니다. 가운데 두 층만 이 조건을 만족합니다. 양 끝 층의 값도 이웃을 비교할 때 사용합니다.',
+  },
+  {
+    id: 'detcmp-protocol', topic: 'detcmp', ref: '4강 41~42쪽 · 검출기의 성능 비교',
+    prompt: '교안에서 소개한 한 실험에서는 SURF가 SIFT보다 빨랐습니다. 회전과 축소가 잦은 내 영상에서 검출기를 고르려면 어떤 실험이 가장 적절할까요?',
+    choices: ['원본에서 특징점 개수만 비교합니다.', '각 검출기에 서로 다른 영상을 주고 처리 시간만 비교합니다.', '교안에 나온 처리 시간을 내 영상에도 그대로 적용합니다.', '같은 영상에 같은 변환을 적용하고 반복률과 처리 시간을 비교합니다.'],
+    answer: 3,
+    why: '한 실험에서 측정한 속도는 입력과 실행 환경의 영향을 받습니다. 실제로 사용할 영상에서 같은 지점을 다시 찾는 비율과 처리 시간을 함께 측정해야 합니다.',
+  },
+  {
+    id: 'detcmp-repeat', topic: 'detcmp', ref: '4강 42쪽 · 검출기 비교 실습',
+    prompt: '원본에서 찾은 10개 점이 모두 회전 후 비교 범위 안에 있습니다. 이 중 8개를 회전한 영상의 대응 위치에서 다시 찾았습니다. 회전 후 검출한 점은 총 12개입니다. 원래 점을 기준으로 한 반복률은 얼마일까요?',
+    choices: ['약 67%', '80%', '100%', '120%'],
+    answer: 1,
+    why: '이 실습에서는 원래 점을 기준으로 다시 찾은 비율을 계산합니다. 8 ÷ 10 = 0.8입니다. 회전한 영상에서 새로 검출한 점은 원래 점의 반복 검출에 포함하지 않습니다.',
+  },
+];
+if (typeof module !== 'undefined') module.exports = CHOICE4B;
+
+// References use the PDF viewer's page numbers, including the chapter cover and outline.
+const CHOICE5A = [
+  {
+    id: 'seg51-neighbors', topic: 'seg51', ref: '5장 PDF 4쪽 · 식 (5.1)',
+    prompt: 'Q는 한 영역의 화소들이 비슷한 성질을 가지면 참이 됩니다. 이웃한 두 영역 A와 B가 식 (5.1)을 만족할 때 Q(A), Q(B), Q(A∪B)는 차례로 무엇인가요?',
+    choices: ['참, 참, 참', '참, 거짓, 참', '참, 참, 거짓', '거짓, 거짓, 참'],
+    answer: 2,
+    why: '각 영역 안에서는 화소들이 비슷해야 합니다. 두 영역을 합쳐도 Q가 참이면 그 사이에 경계를 둘 이유가 없습니다.',
+  },
+  {
+    id: 'seg51-granularity', topic: 'seg51', ref: '5장 PDF 3~4쪽 · 그림 5-1, 식 (5.1)',
+    prompt: '파프리카 한 개마다 영역 하나를 만드는 것이 목표입니다. 영상 A에서는 두 개를 한 영역으로 묶었습니다. 영상 B에서는 한 개를 세 영역으로 나눴습니다. 두 결과를 순서대로 평가하면 어떤가요?',
+    choices: ['A는 저분할, B는 과분할', 'A는 과분할, B는 저분할', '둘 다 저분할', '둘 다 과분할'],
+    answer: 0,
+    why: 'A에서는 서로 다른 물체 사이의 경계를 놓쳤습니다. B에서는 한 물체 안에 불필요한 경계가 생겼습니다. 분할의 세밀함은 주어진 목표를 기준으로 판단합니다.',
+  },
+  {
+    id: 'seg51-contour', topic: 'seg51', ref: '5장 PDF 6~7쪽 · 그림 5-2',
+    prompt: '물체의 에지를 검출했습니다. 이 결과만으로 물체의 안과 밖을 구분하기 어려운 이유는 무엇인가요?',
+    choices: ['에지는 밝기가 일정한 곳에서만 나타납니다.', '검출한 에지가 끊어져 닫힌 경계를 이루지 못할 수 있습니다.', '영역 하나에는 에지가 한 점만 존재합니다.', '에지를 검출하면 화소의 위치가 사라집니다.'],
+    answer: 1,
+    why: '경계에 틈이 있으면 안쪽과 바깥쪽이 이어질 수 있습니다. 틈을 전부 메우면 서로 다른 물체의 에지를 잘못 연결할 수도 있습니다.',
+  },
+  {
+    id: 'otsu2-objective', topic: 'otsu2', ref: '5장 PDF 10~11쪽 · 그림 5-3, 알고리즘 5-1',
+    prompt: '나무는 어둡고 달은 밝습니다. 하늘은 그 중간 밝기입니다. 오츄 알고리즘으로 세 부류를 구분할 때 두 임계값을 어떤 기준으로 고르나요?',
+    choices: ['가운데 부류의 화소 수를 최소화합니다.', '두 임계값 사이의 간격을 최대화합니다.', '부류 간 분산을 최소화합니다.', '부류 간 분산을 최대화합니다.'],
+    answer: 3,
+    why: '각 부류의 평균이 전체 평균에서 얼마나 떨어졌는지 측정합니다. 이때 각 부류가 차지하는 비율을 가중치로 사용합니다. 그 결과가 가장 큰 임계값 쌍을 고릅니다.',
+  },
+  {
+    id: 'otsu2-pairs', topic: 'otsu2', ref: '5장 PDF 11쪽 · 알고리즘 5-1의 2~4행',
+    prompt: '명암을 여섯 단계로 표현합니다(L=6). t₁은 1부터 L−3까지 변합니다. t₂는 t₁+1부터 L−2까지 변합니다. 알고리즘이 검사하는 임계값 쌍은 몇 개인가요?',
+    choices: ['3개', '6개', '9개', '12개'],
+    answer: 1,
+    why: 't₁이 1이면 t₂는 2, 3, 4 중 하나입니다. t₁이 2이면 두 가지가 남습니다. t₁이 3이면 한 가지만 남습니다. 따라서 3+2+1=6쌍입니다.',
+  },
+  {
+    id: 'otsu2-variance', topic: 'otsu2', ref: '5장 PDF 11쪽 · 식 (5.2)',
+    prompt: '세 부류의 평균은 각각 1, 3, 5입니다. 각 부류의 비율은 순서대로 ¼, ½, ¼입니다. 전체 평균이 3일 때 부류 간 분산은 얼마인가요?',
+    choices: ['0', '1', '2', '8'],
+    answer: 2,
+    why: '전체 평균과의 차이를 제곱하면 4, 0, 4입니다. 각 부류의 비율을 곱해서 더하면 ¼×4 + ½×0 + ¼×4 = 2입니다. 8은 가중치를 생략한 값입니다.',
+  },
+  {
+    id: 'otsu2-local', topic: 'otsu2', ref: '5장 PDF 12쪽 · 식 (5.4), 그림 5-4',
+    prompt: '두 화소의 밝기가 모두 80입니다. 적응적 임계화에서 첫 화소의 임계값은 70입니다. 둘째 화소의 임계값은 90입니다. 밝기가 해당 임계값 이상이면 1을 출력할 때 두 결과는 무엇인가요?',
+    choices: ['0, 0', '0, 1', '1, 1', '1, 0'],
+    answer: 3,
+    why: '첫 위치에서는 80 ≥ 70이므로 1입니다. 둘째 위치에서는 80 < 90이므로 0입니다. 적응적 임계화는 이웃의 밝기에 따라 위치마다 다른 임계값을 쓸 수 있습니다.',
+  },
+  {
+    id: 'kmeans-update', topic: 'kmeans', ref: '5장 PDF 14쪽 · 알고리즘 5-2의 6~8행',
+    prompt: '계산을 위해 밝기 한 가지만 사용합니다. 화소의 밝기는 1, 3, 8, 10입니다. 두 중심이 1과 8일 때 각 화소를 가까운 중심에 배정합니다. 한 번 갱신한 중심은 각각 얼마인가요?',
+    choices: ['2와 9', '1과 8', '3과 10', '4와 18'],
+    answer: 0,
+    why: '1과 3은 첫 군집에 속합니다. 8과 10은 둘째 군집에 속합니다. 각 군집의 평균은 (1+3)/2=2와 (8+10)/2=9입니다.',
+  },
+  {
+    id: 'kmeans-stop', topic: 'kmeans', ref: '5장 PDF 14쪽 · 알고리즘 5-2의 7행',
+    prompt: '교안의 k-means 알고리즘은 반복문에서 어느 시점에 빠져나오나요?',
+    choices: ['모든 군집의 화소 수가 같아질 때', '군집의 수만큼 중심을 갱신했을 때', '각 화소와 중심 사이의 거리가 모두 0이 될 때', '모든 화소가 직전과 같은 군집에 배정될 때'],
+    answer: 3,
+    why: '같은 화소가 같은 군집에 다시 모이면 평균도 바뀌지 않습니다. 군집마다 화소 수가 달라도 이 조건을 만족할 수 있습니다.',
+  },
+  {
+    id: 'kmeans-location', topic: 'kmeans', ref: '5장 PDF 13~15쪽 · 그림 5-5, 그림 5-6',
+    prompt: 'RGB 값만 사용한 k-means가 영상의 양쪽 끝에 있는 두 화소에 같은 번호를 붙였습니다. 이 결과를 가장 잘 설명하는 것은 무엇인가요?',
+    choices: ['두 화소의 좌표를 평균해서 같은 위치로 옮겼습니다.', '두 화소가 영상에서 멀어도 RGB 공간에서는 가까울 수 있습니다.', '같은 행에 있는 화소는 전부 같은 군집에 배정합니다.', '두 화소가 같은 군집이면 그 사이의 모든 화소도 같은 군집입니다.'],
+    answer: 1,
+    why: '군집을 정하는 특징은 (R, G, B)입니다. 여기에는 화소의 행과 열이 들어 있지 않습니다. 따라서 같은 번호를 받은 화소들이 영상에서 서로 떨어져 있을 수 있습니다.',
+  },
+  {
+    id: 'splitmerge-leaves', topic: 'splitmerge', ref: '5장 PDF 16~17쪽 · 그림 5-7, 알고리즘 5-3',
+    prompt: '아래 4×4 영상을 네 블록으로 나눕니다. 한 블록 안의 값이 다르면 화소 한 개가 남을 때까지 그 블록을 다시 넷으로 나눕니다. 합병하기 전 4진 트리의 단말 노드는 몇 개인가요?',
+    grid: [[0, 0, 1, 1], [0, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 1]],
+    choices: ['4개', '5개', '7개', '8개'],
+    answer: 2,
+    why: '처음 나눈 네 블록 중 오른쪽 아래에만 0과 1이 섞여 있습니다. 이 블록을 넷으로 나누면 단말 노드가 3+4=7개입니다. 분할한 부모는 단말 노드에서 제외합니다.',
+  },
+  {
+    id: 'splitmerge-bound', topic: 'splitmerge', ref: '5장 PDF 17쪽 · 알고리즘 5-3의 9행',
+    prompt: '블록 안의 밝기가 균일하지 않아 Q(r)가 거짓입니다. 블록의 넓이와 임계값 s가 모두 4입니다. split(r)은 이 블록을 어떻게 처리하나요?',
+    choices: ['더 나누지 않고 재귀 호출을 끝냅니다.', '넓이가 s 이상이므로 네 블록으로 나눕니다.', '밝기의 평균을 기준으로 두 블록으로 나눕니다.', 'Q(r)가 참이 될 때까지 s를 늘립니다.'],
+    answer: 0,
+    why: '분할하려면 Q(r)가 거짓이어야 합니다. 넓이도 s보다 커야 합니다. 넓이와 s가 같으면 두 번째 조건을 만족하지 않습니다.',
+  },
+  {
+    id: 'splitmerge-union', topic: 'splitmerge', ref: '5장 PDF 17쪽 · 알고리즘 5-3의 2~6행',
+    prompt: '영역 안에서 최댓값과 최솟값의 차이가 2 이하이면 Q가 참입니다. 이웃한 A의 밝기는 3과 4입니다. B의 밝기는 5와 6입니다. 두 영역의 합병 여부와 그 이유로 옳은 것은 무엇인가요?',
+    choices: ['각 영역에서 Q가 참이므로 합칩니다.', '두 영역의 평균 차이가 2이므로 합칩니다.', '합친 영역의 밝기 차이가 3이므로 따로 둡니다.', '서로 이웃한 영역은 합칠 수 없으므로 따로 둡니다.'],
+    answer: 2,
+    why: '합병 여부는 Q(A∪B)로 판단합니다. 합친 영역에서 최댓값은 6이고 최솟값은 3입니다. 6−3=3은 기준인 2를 넘습니다.',
+  },
+  {
+    id: 'graph53-matrix', topic: 'graph53', ref: '5장 PDF 19~20쪽 · 예제 5-1, 그림 5-8',
+    prompt: '5×5 영상에서 화소 하나를 노드 하나로 나타냅니다. 상하좌우 이웃만 연결할 때 인접 행렬의 크기와 한 행에서 연결된 이웃의 최대 수는 얼마인가요?',
+    choices: ['5×5, 4개', '25×25, 4개', '25×25, 8개', '25×4, 4개'],
+    answer: 1,
+    why: '노드가 25개이므로 두 노드의 관계를 기록하는 행렬은 25×25입니다. 내부 화소도 이웃이 최대 네 개입니다. 따라서 실제 연결이 있는 칸은 드뭅니다.',
+  },
+  {
+    id: 'graph53-similarity', topic: 'graph53', ref: '5장 PDF 19~20쪽 · 식 (5.5), 그림 5-8',
+    prompt: '이웃한 노드 쌍 A의 명암 차이는 3입니다. 다른 이웃 쌍 B의 명암 차이는 1입니다. 거리 d와 유사도 s=e⁻ᵈ를 각각 비교하면 어떤가요?',
+    choices: ['A의 거리가 더 크고 유사도는 더 작습니다.', 'A의 거리와 유사도가 모두 더 큽니다.', 'A의 거리와 유사도가 모두 더 작습니다.', 'A의 거리가 더 작고 유사도는 더 큽니다.'],
+    answer: 0,
+    why: '3은 1보다 크지만 e⁻³은 e⁻¹보다 작습니다. 같은 두 화소를 비교해도 가중치를 거리로 정했는지 유사도로 정했는지에 따라 해석이 달라집니다.',
+  },
+  {
+    id: 'graph53-neighbors', topic: 'graph53', ref: '5장 PDF 19쪽 · 식 (5.5)',
+    prompt: '한 칸의 길이는 1입니다. 위치 사이의 유클리드 거리가 1 이하인 화소만 연결합니다. 대각선으로 한 칸 떨어진 두 화소의 밝기가 같을 때 두 노드 사이의 거리 가중치와 유사도는 각각 얼마인가요?',
+    choices: ['0과 1', '1과 e⁻¹', '√2와 0', '∞와 0'],
+    answer: 3,
+    why: '두 화소의 위치가 √2만큼 떨어져 있어 이웃에 속하지 않습니다. 식 (5.5)는 이 경우 거리 가중치를 ∞로 둡니다. 유사도는 0입니다.',
+  },
+  {
+    id: 'mst-intra', topic: 'mst', ref: '5장 PDF 22쪽 · 식 (5.6), 그림 5-9',
+    prompt: '세 노드를 삼각형으로 연결했습니다. 세 에지의 가중치는 1, 2, 5입니다. 이 연결요소 C의 intra(C)는 얼마인가요?',
+    choices: ['2', '3', '5', '8'],
+    answer: 0,
+    why: '가중치가 1과 2인 두 에지만으로 세 노드를 모두 연결할 수 있습니다. 최소 신장트리에 남은 가중치 중 가장 큰 값인 2가 intra(C)입니다. 두 가중치의 합은 3입니다.',
+  },
+  {
+    id: 'mst-threshold', topic: 'mst', ref: '5장 PDF 23쪽 · 식 (5.7)',
+    prompt: 'k=6입니다. A는 노드가 2개이고 intra(A)=1입니다. B는 노드가 3개이고 intra(B)=4입니다. 두 영역을 비교하는 기준인 mult_intra(A,B)는 얼마인가요?',
+    choices: ['1', '3', '4', '6'],
+    answer: 2,
+    why: '각 영역에서 intra(C)에 k/|C|를 더합니다. A의 값은 1+6/2=4입니다. B의 값은 4+6/3=6입니다. 둘 중 작은 값인 4를 택합니다.',
+  },
+  {
+    id: 'mst-equality', topic: 'mst', ref: '5장 PDF 23~24쪽 · 식 (5.9), 알고리즘 5-4',
+    prompt: '서로 다른 두 연결요소를 잇는 에지 중 가중치가 가장 작은 에지를 검사합니다. 가중치와 mult_intra가 모두 3입니다. 분리 여부를 나타내는 D와 알고리즘의 동작은 무엇인가요?',
+    choices: ['D가 참이므로 합칩니다.', 'D가 참이므로 따로 둡니다.', 'D가 거짓이므로 따로 둡니다.', 'D가 거짓이므로 합칩니다.'],
+    answer: 3,
+    why: 'D가 참이 되려면 diff가 mult_intra보다 커야 합니다. 두 값이 같으므로 D는 거짓입니다. 알고리즘 5-4의 7행에서는 3 ≤ 3이므로 두 연결요소를 합칩니다.',
+  },
+  {
+    id: 'mst-order', topic: 'mst', ref: '5장 PDF 23~25쪽 · 알고리즘 5-4, 그림 5-10',
+    prompt: '최소 신장트리로 영상을 분할할 때 에지를 검사하는 순서와 k를 줄였을 때 나타나는 경향을 바르게 짝지은 것은 무엇인가요?',
+    choices: ['오름차순으로 검사하며 더 큰 영역이 생깁니다.', '오름차순으로 검사하며 더 잘게 나뉩니다.', '내림차순으로 검사하며 더 잘게 나뉩니다.', '내림차순으로 검사하며 더 큰 영역이 생깁니다.'],
+    answer: 1,
+    why: '거리 가중치가 작은 에지부터 검사합니다. k를 줄이면 같은 연결요소에서 k/|C|가 작아집니다. 그만큼 합병 조건이 엄격해집니다.',
+  },
+  {
+    id: 'ncut-bias', topic: 'ncut', ref: '5장 PDF 26쪽 · 식 (5.11), 그림 5-11',
+    prompt: '분할선 ①은 유사도가 각각 6인 에지 두 개를 자릅니다. 분할선 ②는 유사도가 7인 에지 한 개를 잘라 작은 조각을 떼어 냅니다. cut만 최소화하면 어떤 결과가 나오나요?',
+    choices: ['①을 고릅니다. 6이 7보다 작기 때문입니다.', '①을 고릅니다. 유사도의 합이 더 크기 때문입니다.', '두 분할선의 cut은 같습니다.', '②를 고릅니다. 7이 12보다 작기 때문입니다.'],
+    answer: 3,
+    why: 'cut은 잘리는 에지의 유사도를 모두 더합니다. ①의 값은 6+6=12입니다. ②의 값은 7입니다. 이 기준은 작은 조각을 떼어 내는 분할을 선호할 수 있습니다.',
+  },
+  {
+    id: 'ncut-assoc', topic: 'ncut', ref: '5장 PDF 27쪽 · 식 (5.12)',
+    prompt: '무방향 그래프에서 A와 B를 가중치 3인 에지로 이었습니다. B와 D는 가중치 2인 에지로 이었습니다. 다른 에지는 없습니다. C₁={A,B}이고 C={A,B,D}일 때 assoc(C₁,C)는 얼마인가요?',
+    choices: ['8', '5', '3', '2'],
+    answer: 0,
+    why: 'A에서 전체 노드로 향하는 가중치의 합은 3입니다. B에서는 3+2=5입니다. 두 행을 더하면 8입니다. 내부 에지 A–B가 두 행에 한 번씩 들어갑니다.',
+  },
+  {
+    id: 'ncut-score', topic: 'ncut', ref: '5장 PDF 27쪽 · 식 (5.12)',
+    prompt: 'C를 C₁과 C₂로 나눴습니다. cut(C₁,C₂)=2입니다. assoc(C₁,C)=4이고 assoc(C₂,C)=8입니다. 정규화 절단값 ncut은 얼마인가요?',
+    choices: ['1/6', '3/4', '1/2', '3/2'],
+    answer: 1,
+    why: '같은 cut을 각 영역의 연결 강도로 따로 나눕니다. 두 값을 더하면 2/4 + 2/8 = 1/2 + 1/4 = 3/4입니다. 두 분모를 먼저 더하면 식 (5.12)와 달라집니다.',
+  },
+  {
+    id: 'ncut-vector', topic: 'ncut', ref: '5장 PDF 27~29쪽 · 식 (5.14), 알고리즘 5-5',
+    prompt: '정규화 절단으로 연결요소를 둘로 나누려고 합니다. 알고리즘 5-5의 4행에서 사용하는 고유벡터는 어느 고윳값에 대응하나요?',
+    choices: ['가장 작은 고윳값', '가장 큰 고윳값', '두 번째로 작은 고윳값', '두 번째로 큰 고윳값'],
+    answer: 2,
+    why: '두 번째로 작은 고윳값에 대응하는 고유벡터의 성분을 이용해 두 집단을 정합니다. 각 집단을 더 나눌 필요가 있으면 같은 절차를 반복합니다.',
+  },
+];
+if (typeof module !== 'undefined') module.exports = CHOICE5A;
+
+const CHOICE5B = [
+  {
+    id: 'meanshift-density', topic: 'meanshift', ref: '5장 PDF 31~33쪽 · 식 (5.16), (5.18)',
+    prompt: '파젠 창과 민시프트에 같은 샘플을 넣었습니다. 식 (5.18)에서 샘플의 위치에 가중치를 곱해 평균을 구하면 무엇을 얻나요?',
+    choices: ['현재 위치의 확률밀도', '창에 포함된 샘플의 개수', '다음 단계에서 창의 중심이 될 위치', '모든 군집의 개수'],
+    answer: 2,
+    why: '식 (5.18)은 창 안에서 샘플이 모인 쪽으로 중심을 옮깁니다. 현재 위치에서 확률밀도를 추정할 때는 식 (5.16)을 씁니다.',
+  },
+  {
+    id: 'meanshift-step', topic: 'meanshift', ref: '5장 PDF 33쪽 · 식 (5.18), (5.19)',
+    prompt: '샘플은 1, 3, 5, 9입니다. 현재 중심은 4입니다. 중심에서 거리가 3 이하인 샘플에만 같은 가중치를 줍니다. 다음 중심과 이동량을 순서대로 고르세요.',
+    choices: ['3, −1', '3, +1', '4.5, +0.5', '4, 0'],
+    answer: 0,
+    why: '1은 창의 경계에 있으므로 포함합니다. 9는 거리가 5이므로 제외합니다. 다음 중심은 (1 + 3 + 5) ÷ 3 = 3입니다. 이동량은 새 위치에서 이전 위치를 뺀 3 − 4 = −1입니다.',
+  },
+  {
+    id: 'meanshift-modes', topic: 'meanshift', ref: '5장 PDF 34~35쪽 · 알고리즘 5-6',
+    prompt: '민시프트가 각 샘플에서 출발해 수렴점을 찾았습니다. 이때 군집의 개수 k를 어떻게 정하나요?',
+    choices: ['처음에 지정한 중심의 개수를 사용합니다.', '샘플마다 군집을 하나씩 만듭니다.', '수렴까지 걸린 반복 횟수를 사용합니다.', '서로 가까운 수렴점을 묶은 뒤 묶음의 수를 셉니다.'],
+    answer: 3,
+    why: '같은 봉우리에 도달해도 허용 오차 때문에 수렴점은 조금씩 다를 수 있습니다. 알고리즘 5-6은 가까운 수렴점들을 모아 군집을 만듭니다. k를 미리 정할 필요가 없습니다.',
+  },
+  {
+    id: 'meanshift-position', topic: 'meanshift', ref: '5장 PDF 36~38쪽 · 식 (5.20), 알고리즘 5-7',
+    prompt: '서로 멀리 떨어진 빨간 물체 두 개가 같은 군집에 들어갑니다. 화소의 색만 쓰던 방식에 어떤 정보를 추가하면 이 문제를 줄일 수 있나요?',
+    choices: ['영상 전체의 평균 색', '각 화소의 위치 (y, x)', '영상 전체의 화소 수', '가장 많이 등장하는 색'],
+    answer: 1,
+    why: '화소마다 (y, x, L, u, v)를 사용하면 색이 같아도 위치가 멀다는 것을 구분할 수 있습니다. 위치와 색은 단위가 달라 각각의 대역폭을 따로 정합니다.',
+  },
+  {
+    id: 'meanshift-smoothing', topic: 'meanshift', ref: '5장 PDF 36~39쪽, 60쪽 · 알고리즘 5-8, 연습문제 5',
+    prompt: '민시프트로 스무딩할 때 경계 양쪽의 색이 크게 다릅니다. 이 경계가 비교적 잘 보존되는 이유는 무엇인가요?',
+    choices: ['두 영역을 합친 뒤 같은 평균 색으로 바꾸기 때문입니다.', '에지에 있는 화소는 모두 계산에서 빼기 때문입니다.', '위치가 가까워도 색이 크게 다르면 서로 다른 모드로 수렴할 수 있기 때문입니다.', '각 화소를 주변에서 가장 밝은 색으로 바꾸기 때문입니다.'],
+    answer: 2,
+    why: '모드를 찾을 때 위치와 색을 함께 고려합니다. 알고리즘 5-8은 각 화소의 색을 해당 수렴점의 색으로 바꿉니다. 같은 영역 안에서는 색이 고르게 변해도 경계 양쪽의 색은 다르게 남을 수 있습니다.',
+  },
+  {
+    id: 'watershed-terrain', topic: 'watershed', ref: '5장 PDF 41~42쪽 · 그림 5-16',
+    prompt: '교안에서 워터셰드를 설명할 때 지형의 높이와 두 유역 사이에 쌓는 댐은 각각 무엇을 나타내나요?',
+    choices: ['원본 밝기와 영역의 중심', '원본 밝기와 분할 경계', '에지 강도와 유역의 최저점', '에지 강도와 분할 경계'],
+    answer: 3,
+    why: '그레이디언트로 구한 에지 강도를 높이로 사용합니다. 서로 다른 유역의 물이 만나려는 곳에 쌓은 댐이 분할 경계가 됩니다.',
+  },
+  {
+    id: 'watershed-queue', topic: 'watershed', ref: '5장 PDF 43쪽 · 알고리즘 5-9의 3~5행',
+    prompt: '우선순위 큐에 A, B, C, D를 차례로 넣었습니다. 에지 강도는 각각 3, 7, 1, 4입니다. 지금 가장 먼저 꺼낼 화소는 무엇인가요?',
+    choices: ['A', 'B', 'C', 'D'],
+    answer: 2,
+    why: '물이 낮은 곳부터 차오르는 순서를 따릅니다. 에지 강도가 가장 작은 C가 먼저 나옵니다. 큐에 먼저 들어간 A가 우선하는 것은 아닙니다.',
+  },
+  {
+    id: 'watershed-conflict', topic: 'watershed', ref: '5장 PDF 43쪽, 60쪽 · 알고리즘 5-9의 7행, 연습문제 6',
+    prompt: '화소 p를 꺼냈습니다. 이미 번호가 있는 이웃의 유역 번호는 2, 2, 3입니다. 알고리즘 5-9는 p를 어떻게 처리하나요?',
+    choices: ['번호를 부여하지 않고 경계로 남깁니다.', '가장 많은 번호인 2를 부여합니다.', '가장 큰 번호인 3을 부여합니다.', '새 유역을 만들어 번호 4를 부여합니다.'],
+    answer: 0,
+    why: '번호가 있는 이웃이 모두 같은 유역에 속해야 p에 번호를 붙입니다. 여기서는 두 유역이 만납니다. 10행에서 번호를 받지 못한 화소를 워터셰드로 정합니다.',
+  },
+  {
+    id: 'watershed-noise', topic: 'watershed', ref: '5장 PDF 43~44쪽 · 알고리즘 5-9',
+    prompt: '잡음을 추가한 뒤 하나의 물체가 작은 영역 수십 개로 쪼개졌습니다. 워터셰드의 어느 단계에서 이 현상의 원인을 찾을 수 있나요?',
+    choices: ['최저 영역들이 같은 번호를 받아 합쳐집니다.', '잡음이 만든 여러 최저 영역이 각각 다른 번호를 받습니다.', '서로 다른 유역 사이의 댐이 모두 사라집니다.', '최고점 하나에서만 물이 차오릅니다.'],
+    answer: 1,
+    why: '작은 요철도 새로운 최저 영역을 만들 수 있습니다. 각각의 최저 영역에서 별도의 유역이 자라면 과분할이 일어납니다.',
+  },
+  {
+    id: 'snake-image', topic: 'snake', ref: '5장 PDF 48쪽 · 식 (5.22)',
+    prompt: '두 후보 위치 A와 B에서 에지 강도는 각각 2와 4입니다. 나머지 에너지 항은 같습니다. 식 (5.22)를 쓰면 어느 위치의 영상 에너지가 더 낮나요?',
+    choices: ['B에서 −16입니다.', 'B에서 −4입니다.', 'A에서 4입니다.', 'A에서 −4입니다.'],
+    answer: 0,
+    why: '식 (5.22)는 에지 강도를 제곱한 뒤 음수를 취합니다. A에서는 −4이고 B에서는 −16입니다. 에너지를 최소화하면 더 강한 에지가 있는 B를 선호합니다.',
+  },
+  {
+    id: 'snake-move', topic: 'snake', ref: '5장 PDF 49~50쪽 · 알고리즘 5-10의 9~14행',
+    prompt: '격자 가운데에 스네이크의 한 점이 있습니다. 숫자는 각 후보 위치에서 계산한 전체 에너지입니다. 이번에 이 점은 어디로 이동하나요?',
+    grid: [[4, 3, 6], [2, 5, 8], [7, 9, 1]],
+    choices: ['왼쪽', '오른쪽 아래', '아래', '현재 위치에 머무름'],
+    answer: 1,
+    why: '현재 위치와 대각선을 포함한 이웃 8곳을 비교합니다. 전체 에너지가 1인 오른쪽 아래가 아홉 후보 중 최솟값을 가집니다.',
+  },
+  {
+    id: 'snake-corner', topic: 'snake', ref: '5장 PDF 50쪽 · 알고리즘 5-10의 18~21행',
+    prompt: '스네이크가 어떤 점을 코너로 판정했습니다. 다음 반복에서 그 점의 β를 0으로 바꾸는 목적은 무엇인가요?',
+    choices: ['점 사이의 간격을 0으로 만듭니다.', '그 점에서 에지 정보를 무시합니다.', '해당 점을 곡선에서 제거합니다.', '곡률에 따른 벌점을 없애 뾰족한 모양을 유지합니다.'],
+    answer: 3,
+    why: 'β는 곡률에 부여하는 가중치입니다. 코너는 실제 물체에서도 급격히 꺾입니다. 코너에서 곡률에 벌점을 주면 경계가 둥글어질 수 있습니다.',
+  },
+  {
+    id: 'snake-without-image', topic: 'snake', ref: '5장 PDF 48쪽, 60쪽 · 식 (5.24), 연습문제 8',
+    prompt: '닫힌 스네이크에서 영상 에너지를 제거했습니다. 길이와 굽힘에 대한 가중치는 모두 양수입니다. 별도의 제약이 없다면 곡선은 어떤 경향을 보이나요?',
+    choices: ['가장 강한 에지로 이동합니다.', '원래의 넓이를 유지하며 원이 됩니다.', '길이와 굽힘에 따른 비용을 줄이면서 한 점으로 수축하려 합니다.', '주변의 여러 물체를 감싸며 커집니다.'],
+    answer: 2,
+    why: '영상 에너지를 빼면 물체의 경계로 끌어당기는 효과가 사라집니다. 식 (5.23)에서는 모든 점이 겹칠 때 1차 차분과 2차 차분이 모두 0이 됩니다.',
+  },
+  {
+    id: 'graphcut-capacity', topic: 'graphcut', ref: '5장 PDF 52쪽 · 그림 5-20',
+    prompt: 'S와 T를 분리하는 최소 절단이 네 에지를 지납니다. 잘리는 에지의 용량은 2, 1, 1, 2입니다. S에서 T로 보낼 수 있는 최대 흐름은 얼마인가요?',
+    choices: ['1', '2', '4', '6'],
+    answer: 3,
+    why: '절단 비용은 잘리는 에지의 용량을 모두 더한 값입니다. 최소 절단의 비용이 2 + 1 + 1 + 2 = 6이므로 최대 흐름도 6입니다.',
+  },
+  {
+    id: 'graphcut-seeds', topic: 'graphcut', ref: '5장 PDF 53~54쪽 · 그림 5-21, 식 (5.28)~(5.29)',
+    prompt: '사용자가 화소 p를 물체 O로 지정했습니다. S는 물체 쪽이고 T는 배경 쪽입니다. 이 지정을 지키려면 p와 두 단말 사이에 어떤 가중치를 주어야 하나요?',
+    choices: ['S 쪽은 매우 크게, T 쪽은 0으로 둡니다.', 'S 쪽은 0으로, T 쪽은 매우 크게 둡니다.', '양쪽 모두 0으로 둡니다.', '양쪽 모두 같은 큰 값으로 둡니다.'],
+    answer: 0,
+    why: 'S와 p를 잇는 에지를 자르면 p는 배경 쪽으로 갑니다. 이 절단의 비용을 충분히 크게 설정하면 p가 물체 쪽에 남습니다.',
+  },
+  {
+    id: 'graphcut-probability', topic: 'graphcut', ref: '5장 PDF 54~55쪽 · 식 (5.28), 예제 5-2',
+    prompt: '사용자가 지정하지 않은 화소 p의 명암은 7입니다. P(7 | 물체) = 0.3이고 P(7 | 배경) = 0.01입니다. λ = 1일 때 p와 물체 단말 S 사이의 가중치는 어떤 식으로 구하나요?',
+    choices: ['−ln(0.3)', '−ln(0.01)', '1 − 0.01', '0.3 ÷ 0.01'],
+    answer: 1,
+    why: 'S와 연결된 에지를 자르는 비용은 p를 배경으로 분류할 때 부담합니다. 그래서 배경에서 명암 7이 관측될 확률을 씁니다. −ln(0.01)은 약 4.6052입니다.',
+  },
+  {
+    id: 'graphcut-neighbor', topic: 'graphcut', ref: '5장 PDF 54~55쪽 · 식 (5.27), 예제 5-2',
+    prompt: '두 이웃 화소의 거리는 1입니다. 모든 화소 쌍에서 σ는 같은 양수입니다. 식 (5.27)로 계산할 때 자르는 비용이 가장 작은 명암 쌍은 무엇인가요?',
+    choices: ['7과 7', '7과 8', '2와 8', '4와 6'],
+    answer: 2,
+    why: '거리가 같으면 명암 차이가 클수록 유사도가 낮아집니다. 2와 8의 차이가 6으로 가장 큽니다. 이 에지를 잘라도 비용이 가장 적게 듭니다.',
+  },
+  {
+    id: 'graphcut-balance', topic: 'graphcut', ref: '5장 PDF 54~56쪽 · 식 (5.27)~(5.29)',
+    prompt: '미지정 화소를 분류할 때 물체와 배경의 밝기 분포를 더 강하게 반영하고 싶습니다. 다른 조건을 고정하고 λ만 키우면 무엇이 바뀌나요?',
+    choices: ['화소 사이의 유사도만 커집니다.', '모든 에지의 가중치가 같은 비율로 커집니다.', '사용자가 지정한 물체와 배경이 서로 바뀝니다.', '화소 사이의 에지에 비해 단말과 연결된 에지의 영향이 커집니다.'],
+    answer: 3,
+    why: 'λ는 식 (5.28)과 (5.29)의 음의 로그 확률에 곱합니다. 이웃 화소를 잇는 식 (5.27)에는 λ가 없습니다.',
+  },
+  {
+    id: 'segcmp-generalization', topic: 'segcmp', ref: '5장 PDF 58~59쪽 · 그림 5-24',
+    prompt: '한 데이터베이스에 맞춰 분할 매개변수를 여러 번 조정했습니다. 그 영상에서는 점수가 높지만 새 영상에서는 낮습니다. 과적합 여부를 확인하기에 가장 적절한 방법은 무엇인가요?',
+    choices: ['같은 영상의 순서만 바꿔 다시 채점합니다.', '매개변수를 고정한 뒤 조정에 쓰지 않은 영상에서 평가합니다.', '점수가 가장 높은 영상만 남겨 평균을 구합니다.', '새 영상마다 정답을 보며 매개변수를 다시 맞춥니다.'],
+    answer: 1,
+    why: '알고리즘을 조정할 때 본 영상만으로는 새 영상에 대한 성능을 판단하기 어렵습니다. 별도로 남겨 둔 영상으로 일반화 성능을 확인합니다.',
+  },
+  {
+    id: 'segcmp-reference', topic: 'segcmp', ref: '5장 PDF 58쪽, 60쪽 · 그림 5-24, 연습문제 1',
+    prompt: '같은 사진에서 어떤 사람은 나무 전체를 한 영역으로 묶었습니다. 다른 사람은 잎과 줄기를 구분했습니다. 여러 사람의 분할 결과를 함께 참고하는 이유로 가장 적절한 것은 무엇인가요?',
+    choices: ['사람마다 적절하다고 보는 분할의 세밀함이 다를 수 있습니다.', '가장 많은 영역을 만든 결과가 언제나 정답입니다.', '사람이 나눈 영역 수만 맞으면 경계는 비교할 필요가 없습니다.', '사람이 만든 경계를 모두 합치면 과분할이 사라집니다.'],
+    answer: 0,
+    why: '나무 전체를 찾을 때와 잎을 찾을 때는 필요한 경계가 다릅니다. 여러 사람의 결과와 비교하면 어느 기준에서 저분할이나 과분할이 나타나는지 파악할 수 있습니다.',
+  },
+];
+
+if (typeof module !== 'undefined') module.exports = CHOICE5B;
+
+// Each answer is keyed by question, so the chapter and lesson views share progress.
+const ChoiceQuiz = (() => {
+  const chapters = { 4: [...CHOICE4A, ...CHOICE4B], 5: [...CHOICE5A, ...CHOICE5B] };
+  const bank = [...chapters[4], ...chapters[5]];
+  const count = topic => bank.filter(q => q.topic === topic).length;
+  const questions = scope => scope === 'all' ? bank : chapters[scope] || bank.filter(q => q.topic === scope);
+  const storageKey = 'cvlab.mcq.v1';
+
+  function readAnswers(data) {
+    const answers = new Map();
+    for (const q of bank) {
+      const value = data?.[q.id];
+      if (Number.isInteger(value) && value >= 0 && value < q.choices.length) answers.set(q.id, value);
+    }
+    return answers;
+  }
+
+  function session(saved) {
+    const answers = readAnswers(saved);
+    let scope, base, list, index, retry;
+    // Keep the original wrong answers until each retry is submitted.
+    const pending = new Set();
+    const answered = q => answers.has(q.id) && !pending.has(q.id);
+    const wrong = q => answered(q) && answers.get(q.id) !== q.answer;
+    const status = q => !answered(q) ? '미응답' : wrong(q) ? '오답' : '정답';
+    function start(review = false) {
+      pending.clear();
+      list = review ? base.filter(wrong) : base;
+      retry = review && list.length > 0;
+      if (retry) list.forEach(q => pending.add(q.id));
+      else list = base;
+      index = Math.max(0, list.findIndex(q => !answered(q)));
+    }
+    function select(key) {
+      if (scope === key) return;
+      scope = key;
+      base = questions(scope);
+      start();
+    }
+    function grade(value) {
+      const q = list[index];
+      if (answered(q) || !Number.isInteger(value) || value < 0 || value >= q.choices.length) return;
+      answers.set(q.id, value);
+      pending.delete(q.id);
+    }
+    function reset() {
+      base.forEach(q => answers.delete(q.id));
+      start();
+    }
+    function state() {
+      const q = list[index];
+      const done = list.filter(answered).length, misses = list.filter(wrong).length;
+      return { scope, list, index, retry, q, done, misses, selected: answered(q) ? answers.get(q.id) : null };
+    }
+    return { select, grade, state, start, status, reset, serialize: () => Object.fromEntries(answers),
+      go: i => { if (list[i]) index = i; } };
+  }
+
+  let activate;
+  function mount(root, m) {
+    const { h } = UI;
+    const button = (text, action, attrs = {}) => h('button', { type: 'button', class: 'btn', onclick: action, ...attrs }, text);
+    const lesson = id => APP.mods.find(x => x.id === id);
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+    const quiz = session(saved);
+    const saveNote = h('span', { class: 'caption' }, '이 브라우저에 풀이 기록이 저장됩니다.');
+    function save() {
+      try { localStorage.setItem(storageKey, JSON.stringify(quiz.serialize())); }
+      catch { saveNote.textContent = '이 브라우저에서는 창을 닫으면 기록이 사라집니다.'; }
+    }
+
+    APP.scaffold(root, m, { lead: '보기 하나를 고르고 채점하세요. 해설에서 교안의 쪽수와 관련 실습을 확인할 수 있어요.' });
+    const select = h('select', { id: 'mc-range', onchange: () => {
+      location.hash = select.value === 'all' ? 'mcq' : 'mcq/' + select.value;
+    } }, h('option', { value: 'all' }, '전체 범위 · ' + bank.length + '문항'));
+    for (const [ch, items] of Object.entries(chapters)) {
+      const title = ch === '4' ? '4강 · 지역 특징 검출' : '5장 · 영상 분할';
+      const group = h('optgroup', { label: title }, h('option', { value: ch }, title + ' 전체 · ' + items.length + '문항'));
+      for (const id of new Set(items.map(q => q.topic))) {
+        const mod = lesson(id);
+        group.append(h('option', { value: id }, mod.num + ' ' + mod.title + ' · ' + count(id) + '문항'));
+      }
+      select.append(group);
+    }
+    const question = h('section', { class: 'card mc-question', 'aria-label': '객관식 문항' });
+    const overview = h('aside', { class: 'card mc-overview', 'aria-label': '풀이 현황' });
+    const track = h('div', { class: 'mc-track' });
+    const tools = h('div', { class: 'mc-tools' });
+    root.append(h('div', { class: 'mc-top' }, h('label', { for: select.id }, '출제 범위'), select, tools),
+      h('div', { class: 'mc-layout' }, question, overview));
+    function go(i) {
+      quiz.go(i);
+      draw();
+      question.querySelector('h2').focus({ preventScroll: true });
+      const bounds = question.getBoundingClientRect();
+      if (bounds.top < 64 || bounds.bottom > window.innerHeight) question.scrollIntoView({ block: 'start' });
+    }
+    function draw() {
+      const { scope, list, index, retry, q, done, misses, selected } = quiz.state();
+      const graded = selected !== null, complete = done === list.length;
+      const current = lesson(q.topic);
+      const total = list.length;
+      select.value = scope;
+      tools.replaceChildren();
+      if (retry) tools.append(button('복습 끝내기', () => { quiz.start(); draw(); }));
+      if (!retry || complete) tools.append(button('오답 다시 풀기 · ' + misses, () => {
+        quiz.start(true); go(0);
+      }, { disabled: !misses }));
+      const title = h('h2', { id: 'mc-prompt', tabindex: '-1' }, q.prompt);
+      const check = h('button', { type: 'submit', class: 'btn mc-primary', disabled: true }, '채점하기');
+      const options = h('div', { class: 'mc-options', role: 'radiogroup', 'aria-labelledby': title.id },
+        q.choices.map((label, i) => {
+          const result = !graded ? '' : i === q.answer ? '정답' : i === selected ? '내 답' : '';
+          return h('label', { class: 'mc-option', 'data-result': result },
+            h('input', { type: 'radio', name: 'option', value: i, checked: selected === i, disabled: graded,
+              onchange: () => { check.disabled = false; } }),
+            h('span', { class: 'mc-number', 'aria-hidden': 'true' }, i + 1),
+            h('span', {}, label), result && h('strong', {}, result));
+        }));
+      const feedback = h('div', { role: 'status', tabindex: '-1' });
+      const actions = h('div', { class: 'mc-actions' }, button('← 이전', () => go(index - 1), { disabled: !index }));
+      if (graded) {
+        const correct = selected === q.answer;
+        feedback.className = 'mc-feedback';
+        feedback.append(h('b', { class: correct ? 'mc-ok' : 'mc-bad' }, correct ? '정답입니다.' : '오답입니다. 정답은 ' + (q.answer + 1) + '번입니다.'),
+          h('p', {}, q.why), h('div', { class: 'mc-ref' }, h('span', {}, q.ref), h('a', { href: '#' + q.topic }, '관련 실습 보기 →')));
+        if (complete) feedback.append(h('p', { class: 'mc-summary' }, (retry ? '오답 복습' : '선택한 범위') + ' 완료 · ' + total + '문항 중 ' + (done - misses) + '문항 정답'));
+      } else actions.append(check);
+      const remaining = list.findIndex((item, i) => i !== index && quiz.status(item) === '미응답');
+      const next = index + 1 < total ? index + 1 : remaining;
+      if (next >= 0 && next !== index) {
+        actions.append(button(graded ? '다음 문제 →' : '건너뛰기', () => go(next), { class: graded ? 'btn mc-primary' : 'btn' }));
+      } else if (complete && misses) {
+        actions.append(button('오답 다시 풀기', () => { quiz.start(true); go(0); }, { class: 'btn mc-primary' }));
+      } else if (complete && retry) {
+        actions.append(button('복습 끝내기', () => { quiz.start(); draw(); }, { class: 'btn mc-primary' }));
+      }
+      const form = h('form', { onsubmit: e => {
+        e.preventDefault();
+        const choice = options.querySelector('input:checked');
+        if (!choice || graded) return;
+        quiz.grade(Number(choice.value));
+        save(); draw();
+        question.querySelector('[role=status]').focus({ preventScroll: true });
+        question.querySelector('.mc-actions').scrollIntoView({ block: 'nearest' });
+      } }, options, feedback, actions);
+      question.replaceChildren(h('div', { class: 'mc-kicker' },
+        h('b', {}, (retry ? '오답 복습 ' : '문제 ') + (index + 1) + ' / ' + total),
+        h('span', {}, current.num + ' ' + current.title)), title);
+      if (q.grid) {
+        const n = q.grid.length;
+        question.append(QUIZ.renderGrid({ title: '주어진 값', cells: q.grid,
+          center: n % 2 ? [Math.floor(n / 2), Math.floor(n / 2)] : null }));
+      }
+      question.append(form);
+      const reset = button('이 범위의 기록 지우기', () => {
+        if (!confirm('선택한 범위의 풀이 기록을 지울까요? 다른 범위에 공유된 같은 문항의 기록도 지워집니다.')) return;
+        quiz.reset(); save(); draw();
+      });
+      const markers = list.map((item, i) => {
+        const status = quiz.status(item);
+        const label = (i + 1) + '번 · ' + lesson(item.topic).title + ' · ' + status;
+        return button(i + 1, () => go(i), { class: 'mc-marker', 'data-status': status,
+          title: label, 'aria-label': label, 'aria-current': i === index ? 'step' : null });
+      });
+      track.replaceChildren(...markers);
+      overview.replaceChildren(h('h3', {}, retry ? '오답 복습' : '풀이 현황', h('span', {}, done + ' / ' + total)),
+        h('progress', { value: done, max: total, 'aria-label': '채점한 문항 수' }),
+        h('div', { class: 'mc-stats' }, h('span', { class: 'mc-ok' }, '정답 ' + (done - misses)),
+          h('span', { class: 'mc-bad' }, '오답 ' + misses), h('span', {}, '미응답 ' + (total - done))),
+        track, saveNote);
+      if (!retry && done > 0) overview.append(reset);
+    }
+    activate = scope => {
+      quiz.select([...select.options].some(o => o.value === scope) ? scope : 'all');
+      draw();
+    };
+  }
+
+  if (typeof APP !== 'undefined') APP.mod({ id: 'mcq', ch: 'practice', num: '연습', title: '객관식 문제',
+    src: '4강 12쪽 해리스 코너부터 5장 끝까지 · 교안을 바탕으로 만든 연습 문제',
+    blurb: '단원별로 풀고 틀린 문제만 복습하세요.', mount, activate: scope => activate(scope) });
+  return { bank, chapters, count, session };
+})();
+if (typeof module !== 'undefined') module.exports = ChoiceQuiz;
 
 APP.start();
 </script>
