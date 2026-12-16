@@ -2,28 +2,35 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const CV = require('../src/lib.js');
 for (const unit of ['4a', '4b', '5a', '5b']) global['CHOICE' + unit.toUpperCase()] = require('../src/choice' + unit + '.js');
-const { bank, chapters, session } = require('../src/choice.js');
+const SEG = require('../src/lib5.js');
+const WS3D = require('../src/ws3d.js');
+const { bank, chapters, cues, count, session } = require('../src/choice.js');
 const get = id => bank.find(q => q.id === id);
+const correct = q => q.choices[q.answer];
 
 test('Lecture questions are unique and have one keyed choice, a reference and a rationale', () => {
-  assert.equal(bank.length, 88);
+  assert.equal(bank.length, 94);
   assert.equal(new Set(bank.map(q => q.id)).size, bank.length);
   assert.equal(new Set(bank.map(q => q.prompt)).size, bank.length);
   for (const [chapter, items] of Object.entries(chapters)) {
-    assert.equal(items.length, 44);
+    assert.equal(items.length, chapter === '4' ? 46 : 48);
     for (const q of items) {
       assert.ok(q.topic && q.prompt && q.why);
       assert.match(q.ref, chapter === '4' ? /^4강 \d+(~\d+)?쪽/ : /^5장 PDF \d+(~\d+)?쪽/);
       assert.equal(q.choices.length, 4);
       assert.equal(new Set(q.choices).size, 4);
       assert.ok(Number.isInteger(q.answer) && q.choices[q.answer]);
+      if (q.grids) for (const g of q.grids) {
+        assert.ok(g.title && g.cells.length);
+        for (const row of g.cells) assert.equal(row.length, g.cells.length);
+      }
+      if (q.table) for (const row of q.table) assert.equal(row.length, q.table[0].length);
       if (q.grid) for (const row of q.grid) assert.equal(row.length, q.grid.length);
     }
   }
 });
 
 test('Grid examples agree with classroom operators', () => {
-  const correct = q => q.choices[q.answer];
   const grad = get('harris-gradient'), a = CV.harris(grad.grid);
   assert.equal(correct(grad), '(' + a.dy[1][1] + ', ' + a.dx[1][1].toString().replace('-', '−') + ')');
   const mixed = get('hessian-mixed'), H = CV.hessian(mixed.grid, 0);
@@ -37,7 +44,7 @@ test('Grid examples agree with classroom operators', () => {
   assert.match(correct(nms), /4개를 쓸 때만/);
 });
 
-test('Grading 88 different questions shares results across lessons and chapters', () => {
+test('Grading the whole bank shares results across lessons and chapters', () => {
   const run = session();
   run.select('all');
   bank.forEach((q, i) => {
@@ -45,16 +52,16 @@ test('Grading 88 different questions shares results across lessons and chapters'
     run.grade(q.answer);
     run.grade((q.answer + 1) % 4);
   });
-  assert.equal(run.state().done, 88);
+  assert.equal(run.state().done, bank.length);
   assert.equal(run.state().misses, 0);
   run.select('locate');
   assert.equal(run.state().done, 3);
   run.reset();
   run.select('4');
-  assert.equal(run.state().done, 41);
+  assert.equal(run.state().done, chapters[4].length - count('locate'));
   assert.equal(run.state().q.topic, 'locate');
   run.select('5');
-  assert.equal(run.state().done, 44);
+  assert.equal(run.state().done, chapters[5].length);
 });
 
 test('Only incorrect answers enter review, stay hidden and persist until regraded', () => {
@@ -77,4 +84,104 @@ test('Only incorrect answers enter review, stay hidden and persist until regrade
   run.start();
   assert.equal(run.state().misses, 0);
   assert.equal(run.state().done, 2);
+});
+
+test('Exam practice is a subset of the lecture selection with unique, valid recording cues', () => {
+  const focus = cues.flatMap(c => c.ids);
+  assert.equal(new Set(focus).size, 30);
+  assert.equal(focus.length, count('focus'));
+  for (const cue of cues) {
+    assert.match(cue.at, /녹음 (\d+:)?\d\d:\d\d/);
+    for (const id of cue.ids) assert.ok(get(id), id);
+  }
+  const run = session();
+  run.select('exam');
+  const exam = run.state().list;
+  assert.equal(exam.length, 8);
+  assert.ok(exam.every(q => focus.includes(q.id)));
+  assert.deepEqual([...new Set(exam.map(q => q.topic))], ['kmeans', 'watershed', 'graphcut']);
+  for (const id of ['otsu2-pairs', 'otsu2-variance', 'snake-image']) assert.equal(get(id), undefined);
+  for (const id of ['sift-refine', 'surf-octave', 'otsu2-objective', 'snake-sum', 'meanshift-converge']) {
+    assert.ok(focus.includes(id));
+    assert.ok(!exam.includes(get(id)));
+  }
+});
+
+test('Progress persists by ID across the revised bank and reviews, with retired items ignored', () => {
+  const run = session({ 'otsu2-pairs': 0, 'susan-score': 1, 'harris-c': get('harris-c').answer });
+  assert.deepEqual(Object.keys(run.serialize()), ['harris-c']);
+  run.select('exam');
+  const q = run.state().q;
+  run.grade((q.answer + 1) % 4);
+  run.select('focus');
+  assert.equal(run.state().done, 2);
+  run.start(true);
+  assert.deepEqual(run.state().list, [q]);
+  run.grade(q.answer);
+  run.select('kmeans');
+  assert.equal(run.state().done, 1);
+  assert.equal(run.state().misses, 0);
+  run.select('exam');
+  run.reset();
+  run.select('focus');
+  assert.equal(run.state().done, 1);
+  assert.equal(run.status(get('harris-c')), '정답');
+});
+
+test('Harris, SUSAN and SURF use the indicated filters and thresholds', () => {
+  const q = get('harris-moment');
+  const h = CV.harris(get('harris-gradient').grid, { G: Array(3).fill([1, 1, 1]) });
+  assert.deepEqual(q.grids.map(g => g.cells), [h.dy, h.dx]);
+  assert.equal(correct(q), '(' + [h.p, h.q, h.r].map(m => m[1][1]).join(', ').replace('-', '−') + ')');
+  const areaScore = (n, limit, base) => {
+    let seen = 0;
+    const grid = CV.SUSAN_MASK.map((row, y) => row.map((v, x) =>
+      y === 3 && x === 3 || (v && ++seen < n) ? 1 : 0));
+    return CV.susan(grid, 0, limit, base).C[3][3];
+  };
+  assert.equal(Number(correct(get('susan-proportions'))), areaScore(8, 10, 15));
+  assert.equal(correct(get('susan-cutoff')), [18, 19].map(n => areaScore(n, 18, 28)).join(', '));
+  for (const [dir, values] of [['yy', [4, 7, 6]], ['yx', get('surf-yx-sum').grid.flat()]]) {
+    const sum = CV.surfBoxes(9)[dir].reduce((a, box, i) => a + box[4] * values[i], 0);
+    assert.equal(sum, Number(correct(get('surf-' + dir + '-sum')).replace('−', '-')));
+  }
+  assert.equal(correct(get('surf-octave')), CV.surfSizes(2).join(', '));
+});
+
+test('The two-channel assignments and the quadtree order match the lessons', () => {
+  const channel = get('kmeans-channels');
+  const [r, g] = channel.grids.map(m => m.cells.flat());
+  const x = r.map((v, i) => [v, g[i]]);
+  const ids = SEG.kmeans(x, 2, [0, 1]).trace[1].assign.map(i => i + 1);
+  assert.equal(correct(channel), '윗줄 ' + ids.slice(0, 2).join(', ') + ' / 아랫줄 ' + ids.slice(2).join(', '));
+  const move = get('kmeans-reassign');
+  const [names, red, green] = move.table.map(row => row.slice(1));
+  const trace = SEG.kmeans(red.map((v, i) => [v, green[i]]), 2, [0, 1]).trace;
+  assert.deepEqual(names.filter((_, i) => trace[1].assign[i] !== trace[3].assign[i]), [correct(move)]);
+  const code = node => node.q ? node.mean * 2 : 1;
+  const tree = get('splitmerge-codes'), root = SEG.splitMerge(tree.grid).root;
+  assert.equal(correct(tree), code(root) + ' → (' + root.children.map(code).join(', ') + ')');
+  const nested = get('splitmerge-recursive');
+  const branch = SEG.splitMerge(nested.grid).root.children.find(child => !child.q);
+  assert.equal(correct(nested), branch.children.map(code).join(', '));
+});
+
+test('Mean shift, the priority queue, the nine candidate totals and residual capacities agree with the answers', () => {
+  const path = SEG.meanShiftPath([[0], [2], [4], [9]], [0], 3);
+  assert.equal(Number(correct(get('meanshift-converge'))), path.at(-1)[0]);
+  const terrain = WS3D.terrain(), steps = WS3D.queueSteps(terrain, SEG);
+  const queue = get('watershed-pop');
+  assert.deepEqual(queue.table[0].slice(1).map(i => terrain[i]), queue.table[1].slice(1));
+  assert.equal(correct(queue), steps.filter(s => s.kind === 'pop').map(s => s.x).join(' → '));
+  const snake = get('snake-sum');
+  const totals = snake.grids.map(g => g.cells.flat()).reduce((x, y) => x.map((a, i) => a + y[i]));
+  assert.deepEqual(totals.flatMap((v, i) => v === Math.min(...totals) ? [i] : []), [7]);
+  assert.equal(correct(snake), '아래');
+  for (const [id, total, edge] of [['graphcut-bottleneck', 0, 0], ['graphcut-residual', 5, 1]]) {
+    const item = get(id), { capacity, nodes, flow } = item.path;
+    assert.equal(nodes.length, capacity.length + 1);
+    const remaining = capacity.map((v, i) => v - (flow ? flow[i] : 0));
+    const delta = Math.min(...remaining);
+    assert.equal(correct(item), [total + delta, remaining[edge] - delta].join(', '));
+  }
 });
