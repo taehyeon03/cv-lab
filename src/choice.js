@@ -4,41 +4,40 @@ const ChoiceQuiz = (() => {
   const bank = [...chapters[4], ...chapters[5]];
   // Recording cues are independent of the final announcement.
   const cues = [
-    { at: '10월 6일 두 번째 녹음 1:11:05', ids: ['eigen-corner'] },
-    { at: '10월 6일 두 번째 녹음 1:12:49', ids: ['harris-c'] },
-    { at: '10월 27일 녹음 10:32', ids: ['susan-proportions', 'susan-cutoff'] },
+    { at: '10월 6일 두 번째 녹음 1:11:05', ids: ['eigen-flat'] },
+    { at: '10월 6일 두 번째 녹음 1:12:49', ids: ['harris-response'] },
+    { at: '10월 27일 녹음 10:32', ids: ['susan-parameters', 'susan-score-order'] },
     { at: '10월 29일 녹음 27:38', ids: ['sift-dog-speed'] },
-    { at: '10월 29일 녹음 33:04', ids: ['sift-neighbors', 'sift-extrema'] },
-    { at: '10월 29일 녹음 34:09', ids: ['sift-refine'],
-      note: '교안의 식 (4.21)은 이미 조정한 i′를 사용합니다. 이 문제에서는 미세 조정의 목적을 확인하세요.' },
-    { at: '10월 29일 녹음 35:25', ids: ['surf-integral', 'surf-yy-sum', 'surf-yx-sum', 'surf-response'] },
-    { at: '10월 29일 녹음 36:47', ids: ['surf-octave', 'surf-middle'] },
+    { at: '10월 29일 녹음 33:04', ids: ['sift-volume', 'sift-minimum'] },
+    { at: '10월 29일 녹음 34:09', ids: ['sift-refine'] },
+    { at: '10월 29일 녹음 35:25', ids: ['surf-integral', 'surf-box', 'surf-diagonals', 'surf-response'] },
+    { at: '10월 29일 녹음 36:47', ids: ['surf-start', 'surf-interior'] },
     { at: '11월 3일 녹음 35:31', ids: ['otsu2-objective'],
       note: '두 임계값으로 세 부류를 나누는 원리와 부류 간 분산의 역할을 확인하세요.' },
     { at: '11월 3일 녹음 32:26 · 58:53',
-      ids: ['kmeans-euclidean', 'kmeans-channels', 'kmeans-centroids', 'kmeans-reassign'] },
-    { at: '11월 3일 녹음 1:09:33', ids: ['splitmerge-codes', 'splitmerge-recursive'] },
-    { at: '11월 17일 두 번째 녹음 29:12', ids: ['meanshift-step', 'meanshift-converge'] },
-    { at: '11월 24일 녹음 00:55', ids: ['watershed-insert', 'watershed-pop'] },
+      ids: ['kmeans-nearest', 'kmeans-feature', 'kmeans-update', 'kmeans-boundary'] },
+    { at: '11월 3일 녹음 1:09:33', ids: ['splitmerge-leaf', 'splitmerge-subdivide'] },
+    { at: '11월 17일 두 번째 녹음 29:12', ids: ['meanshift-movement', 'meanshift-stop'] },
+    { at: '11월 24일 녹음 00:55', ids: ['watershed-initialize', 'watershed-priority'] },
     { at: '11월 24일 녹음 50:15', ids: ['snake-terms'] },
-    { at: '11월 24일 녹음 51:00', ids: ['snake-sum'],
+    { at: '11월 24일 녹음 51:00', ids: ['snake-energy'],
       note: '수업에서도 각 항의 값이 주어졌을 때 다음 위치를 고르는 예를 들었습니다.' },
-    { at: '11월 26일 녹음 07:51', ids: ['graphcut-bottleneck', 'graphcut-residual'] },
+    { at: '11월 26일 녹음 07:51', ids: ['graphcut-limit', 'graphcut-reverse'] },
     { at: '11월 26일 녹음 37:33', ids: ['segcmp-generalization'] },
   ];
   const byId = new Map(cues.flatMap(cue => cue.ids.map(id => [id, cue])));
   const written = [
-    ['2차 모멘트 행렬과 고유값', 'harris-gradient harris-window harris-cross harris-moment eigen-corner eigen-sum eigen-roots'],
-    ['해리스 특징 가능성 계산', 'harris-c harris-from-eigen harris-candidates eigen-shortcut'],
-    ['비최대 억제', 'locate-neighbors locate-tie locate-map'],
-    ['정규 라플라시안과 극점 찾기', 'scalespace-norm scalespace-extremum scalespace-peak harlap-axes harlap-reject'],
-    ['SURF 옥타브와 마스크 크기', 'surf-stride surf-octave surf-middle'],
-    ['분할합병', 'splitmerge-codes splitmerge-recursive splitmerge-union'],
-    ['영상의 그래프 표현', 'graph53-matrix graph53-count graph53-row graph53-similarity graph53-neighbors'],
-    ['K-means 군집화', 'kmeans-euclidean kmeans-channels kmeans-centroids kmeans-reassign kmeans-stop kmeans-location'],
-    ['민시프트', 'meanshift-density meanshift-step meanshift-window meanshift-converge meanshift-modes meanshift-position meanshift-smoothing'],
-    ['워터셰드와 우선순위 큐', 'watershed-insert watershed-pop watershed-label watershed-fifo watershed-conflict'],
-    ['최대 흐름과 최소 절단', 'graphcut-network graphcut-direction graphcut-bottleneck graphcut-residual graphcut-residual-set graphcut-capacity'],
+    ['2차 모멘트 행렬과 고유값', 'harris-direction harris-window harris-weight harris-aggregate eigen-flat eigen-relation eigen-edge'],
+    ['해리스 특징 가능성 계산', 'harris-response harris-penalty harris-cluster eigen-shortcut'],
+    ['비최대 억제', 'locate-diagonal locate-strict locate-input'],
+    ['정규 라플라시안과 극점 찾기', 'scalespace-normalize scalespace-axis scalespace-peak harlap-axes harlap-reject'],
+    ['SURF 옥타브와 마스크 크기', 'surf-growth surf-start surf-interior'],
+    ['분할합병', 'splitmerge-leaf splitmerge-subdivide splitmerge-merge'],
+    ['영상의 그래프 표현', 'graph53-sparse graph53-symmetry graph53-absence graph53-contrast graph53-adjacency'],
+    ['K-means 군집화', 'kmeans-nearest kmeans-feature kmeans-update kmeans-boundary kmeans-stop kmeans-location'],
+    ['민시프트', 'meanshift-density meanshift-movement meanshift-refresh meanshift-stop meanshift-modes meanshift-position meanshift-smoothing'],
+    ['워터셰드와 우선순위 큐', 'watershed-initialize watershed-priority watershed-plateau watershed-duplicate watershed-boundary'],
+    ['최대 흐름과 최소 절단', 'graphcut-conservation graphcut-forward graphcut-limit graphcut-reverse graphcut-reachable graphcut-optimal'],
   ].map(([title, ids], i) => ({ title, key: 'written' + (i + 1),
     items: ids.split(' ').map(id => bank.find(q => q.id === id)) }));
   const sets = {
@@ -49,10 +48,10 @@ const ChoiceQuiz = (() => {
   };
   const questions = scope => Object.hasOwn(sets, scope) ? sets[scope] : chapters[scope] || bank.filter(q => q.topic === scope);
   const count = scope => scope === 'mock' ? 28 : questions(scope).length;
-  const storageKey = 'cvlab.mcq.v1';
-  const mockKey = 'cvlab.mock.v1';
+  const storageKey = 'cvlab.mcq.v2';
+  const mockKey = 'cvlab.mock.v2';
   const learnerKey = 'cvlab.learners.v1';
-  const mistakesKey = 'cvlab.mistakes.v1';
+  const mistakesKey = 'cvlab.mistakes.v2';
 
   // The first name labels the existing, anonymous browser records.
   function learnerProfile(saved, requested) {
@@ -203,8 +202,10 @@ const ChoiceQuiz = (() => {
       profile = learnerProfile(load(learnerKey) || profile, name);
       const { suffix, active, names } = profile;
       if (active) write(learnerKey, { active, names });
-      const answers = load(storageKey + suffix), paper = load(mockKey + suffix);
-      book = notebook(load(mistakesKey + suffix), answers, paper);
+      // Import retained concepts by ID without overwriting the old calculation records.
+      const readQuiz = key => load(key + suffix) ?? load(key.replace(/\.v2$/, '.v1') + suffix);
+      const answers = readQuiz(storageKey), paper = readQuiz(mockKey);
+      book = notebook(readQuiz(mistakesKey), answers, paper);
       practice = session(answers, null, book.record);
       mock = mockSession(paper, book.record);
       write(mistakesKey + suffix, book.serialize());
@@ -263,19 +264,6 @@ const ChoiceQuiz = (() => {
       h('ol', {}, written.map(g => h('li', {}, h('a', { href: '#mcq/' + g.key, onclick: () => { guide.open = false; } }, g.title)))));
     root.append(learnerBar, guide, h('div', { class: 'mc-top' }, quick, h('label', { for: select.id, class: 'quiz-sr' }, '단원별로 풀기'), select, tools),
       h('div', { class: 'mc-layout' }, question, overview));
-    function flowPath({ nodes, capacity, flow }) {
-      const label = capacity.map((c, i) =>
-        nodes[i] + '에서 ' + nodes[i + 1] + '까지 ' + (flow ? '흐름 ' + flow[i] + ', ' : '') + '용량 ' + c);
-      const row = h('div', { class: 'mc-path', role: 'img', 'aria-label': label.join('. ') });
-      nodes.forEach((node, i) => {
-        if (i > 0) {
-          const value = (flow ? flow[i - 1] + '/' : '') + capacity[i - 1];
-          row.append(h('span', {}, value));
-        }
-        row.append(h('b', {}, node));
-      });
-      return row;
-    }
     function go(i) {
       quiz.go(i);
       draw();
@@ -298,12 +286,12 @@ const ChoiceQuiz = (() => {
       intro.textContent = inBook
         ? '단원별 연습과 제출한 모의고사에서 틀린 문제를 모았어요. 다시 맞혀도 오답 노트에는 남아요.'
         : scope === 'mock'
-        ? '연습용으로 4장과 5장에서 14문항씩 뽑았어요. 답은 제출 전까지 바꿀 수 있어요. 제출하면 56점 만점으로 채점해요.'
+        ? '4장과 5장에서 개념을 묻는 문제를 14문항씩 뽑았어요. 답은 제출 전까지 바꿀 수 있어요. 제출하면 56점 만점으로 채점해요.'
         : tab === 'exam'
         ? '공지에 나온 서답형 주제를 4지선다로 복습해요. 실제 서답형은 11문항으로 총 44점이에요.'
         : scope === 'focus'
           ? '수업에서 짚은 내용을 모았어요. 채점하면 관련 녹음의 시각을 볼 수 있어요.'
-          : '보기를 하나 고른 뒤 채점하세요. 단원별 풀이 기록은 서로 공유해요. 모의고사는 따로 저장해요.';
+          : '문제와 보기만 읽고 개념을 확인해 보세요. 채점 후에는 해설과 관련 실습을 볼 수 있어요.';
       tools.replaceChildren();
       if (inBook && !total) {
         question.replaceChildren(h('h2', {}, '아직 틀린 문제가 없어요.'),
@@ -379,18 +367,6 @@ const ChoiceQuiz = (() => {
         h('b', {}, (retry ? '오답 복습 ' : '문제 ') + (index + 1) + ' / ' + total),
         h('span', {}, drafting ? '4지선다 · 2점' : current.num + ' ' + current.title),
         scope === 'mock' && !drafting && h('b', {}, '제출 점수 ' + score + ' / 56점')), title);
-      if (q.network) question.append(h('div', { class: 'mc-network', html: gcNetSVG(q.network, false, 'mc-flow') }));
-      if (q.path) question.append(flowPath(q.path));
-      if (q.table) question.append(h('div', { class: 'tablewrap' }, h('table', { class: 'mc-table' },
-        q.table.map(([name, ...values]) => h('tr', {}, h('th', { scope: 'row' }, name),
-          values.map(v => h('td', {}, v)))))));
-      if (q.grids) {
-        question.append(h('div', { class: 'mc-grids' }, q.grids.map(QUIZ.renderGrid)));
-      } else if (q.grid) {
-        const n = q.grid.length;
-        question.append(QUIZ.renderGrid({ title: '주어진 값', cells: q.grid,
-          center: n % 2 ? [Math.floor(n / 2), Math.floor(n / 2)] : null }));
-      }
       question.append(form);
       const reset = button('이 범위의 기록 지우기', () => {
         if (!confirm('선택한 범위의 풀이 기록을 지울까요? 같은 문제를 공유하는 범위도 초기화됩니다. 오답 노트는 유지됩니다.')) return;
@@ -443,7 +419,7 @@ const ChoiceQuiz = (() => {
 
   if (typeof APP !== 'undefined') APP.mod({ id: 'mcq', ch: 'practice', num: '연습', title: '객관식 문제',
     src: '4장 해리스 코너부터 5장 끝까지 · 객관식 28문항 × 2점 · 서답형 11문항 × 4점',
-    blurb: '단원별로 풀고 틀린 문제만 복습하세요.', mount, activate: scope => activate(scope) });
+    blurb: '개념을 묻는 문제를 풀고 오답을 복습하세요.', mount, activate: scope => activate(scope) });
   return { bank, chapters, cues, written, count, session, mockSession, learnerProfile, notebook };
 })();
 if (typeof module !== 'undefined') module.exports = ChoiceQuiz;
