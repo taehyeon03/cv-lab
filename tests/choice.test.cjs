@@ -268,3 +268,71 @@ test('Flow matches the forward cut even when incoming capacities are larger', ()
   assert.deepEqual(cut.reach,[true,true,false,true,false,false]);
   assert.equal(correct(get('graphcut-residual-set')), '{S, 1, 3}');
 });
+
+test('First learner keeps the anonymous slots and switching names restores the right records', () => {
+  const { learnerProfile } = require('../src/choice.js');
+  const guest = learnerProfile(null, null);
+  const first = learnerProfile(guest, '  학생1 ');
+  assert.equal(first.active, '학생1');
+  assert.equal(first.suffix, '');
+  const second = learnerProfile(first, '학생2');
+  assert.notEqual(second.suffix, first.suffix);
+  assert.deepEqual(learnerProfile(second, null), second);
+  assert.equal(learnerProfile(second, '학생1').suffix, '');
+  assert.equal(learnerProfile(second, '학생1').names.length, 2);
+});
+
+test('Notebook keeps distinct misses and corrections even after reset or reload', () => {
+  const { notebook } = require('../src/choice.js');
+  const book = notebook();
+  const run = session(null, null, book.record);
+  run.select('all');
+  const q = bank[0], other = bank[1];
+  const wrong = (q.answer + 1) % 4;
+  run.grade(wrong);
+  run.grade(wrong);
+  assert.equal(book.get(q).count, 1);
+  run.start(true);
+  run.grade(wrong);
+  run.start(true);
+  run.grade(q.answer);
+  run.start();
+  run.go(1);
+  run.grade(other.answer);
+  assert.equal(book.items().length, 1);
+  assert.equal(book.get(q).lastWrong, wrong);
+  assert.equal(book.get(q).last, q.answer);
+  run.reset();
+  const restored = notebook(book.serialize(), run.serialize());
+  assert.equal(restored.get(q).count, 2);
+  assert.equal(restored.get(q).last, q.answer);
+  const legacy = notebook(null, {[q.id]:wrong}, {ids:[other.id], score:null, [other.id]:(other.answer+1)%4});
+  assert.deepEqual(legacy.items(), [q]);
+  assert.equal(legacy.get(q).at, 0);
+});
+
+test('Mock choices are recorded on submission only and a correction does not erase a miss', () => {
+  const { notebook } = require('../src/choice.js');
+  const book = notebook();
+  const run = mockSession(null, book.record);
+  const [first] = run.state().list;
+  run.state().list.forEach((q,i) => { run.go(i); run.grade((q.answer+1)%4); if (i) run.grade(q.answer); });
+  assert.equal(book.items().length, 0);
+  run.submit();
+  run.submit();
+  assert.deepEqual(book.items(), [first]);
+  assert.equal(book.get(first).count, 1);
+  run.start(true);
+  run.grade(first.answer);
+  assert.equal(book.get(first).last, first.answer);
+  const saved = run.serialize();
+  assert.deepEqual(notebook(book.serialize(), null, saved).items(), [first]);
+  assert.equal(run.state().score, 54);
+});
+
+test('A new learner can open an empty notebook before answering any question', () => {
+  const run = session();
+  run.select('mistakes', []);
+  assert.equal(run.state().selected, null);
+  assert.equal(run.state().list.length, 0);
+});

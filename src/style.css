@@ -701,3 +701,14 @@ table.data td.cur { background: var(--hl); }
   .mc-tools { flex-wrap: wrap; }
   .mc-top select { flex-basis: 100%; max-width: 100%; }
 }
+
+.mc-learner-bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: start; margin-top: 12px; font-size: 14px; }
+.mc-learner { min-width: 0; max-width: 100%; }
+.mc-learner summary, .mc-book-link { color: var(--ink); cursor: pointer; font-weight: 600; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); width: fit-content; overflow-wrap: anywhere; }
+.mc-learner summary::before { content: '학습자  '; color: var(--muted); font-weight: 400; }
+.mc-learner form { display: flex; gap: 8px; margin-top: 10px; }
+.mc-learner input { color: var(--ink); background: var(--surface); font-size: 16px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; min-width: 0; flex: 1; }
+.mc-learner button { flex: none; }
+.mc-book-link { color: var(--green); text-decoration: none; }
+.mc-book-link[aria-current=page] { color: var(--surface); background: var(--green); }
+.mc-feedback .mc-history { padding: 8px 0; font-size: 14px; font-weight: 600; }

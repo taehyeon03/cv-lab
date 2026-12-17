@@ -707,6 +707,17 @@ table.data td.cur { background: var(--hl); }
   .mc-tools { flex-wrap: wrap; }
   .mc-top select { flex-basis: 100%; max-width: 100%; }
 }
+
+.mc-learner-bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: start; margin-top: 12px; font-size: 14px; }
+.mc-learner { min-width: 0; max-width: 100%; }
+.mc-learner summary, .mc-book-link { color: var(--ink); cursor: pointer; font-weight: 600; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); width: fit-content; overflow-wrap: anywhere; }
+.mc-learner summary::before { content: '학습자  '; color: var(--muted); font-weight: 400; }
+.mc-learner form { display: flex; gap: 8px; margin-top: 10px; }
+.mc-learner input { color: var(--ink); background: var(--surface); font-size: 16px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; min-width: 0; flex: 1; }
+.mc-learner button { flex: none; }
+.mc-book-link { color: var(--green); text-decoration: none; }
+.mc-book-link[aria-current=page] { color: var(--surface); background: var(--green); }
+.mc-feedback .mc-history { padding: 8px 0; font-size: 14px; font-weight: 600; }
 </style>
 <div class="app">
   <nav class="rail" id="rail" aria-label="단원 목록">
@@ -10406,6 +10417,48 @@ const ChoiceQuiz = (() => {
   const count = scope => scope === 'mock' ? 28 : questions(scope).length;
   const storageKey = 'cvlab.mcq.v1';
   const mockKey = 'cvlab.mock.v1';
+  const learnerKey = 'cvlab.learners.v1';
+  const mistakesKey = 'cvlab.mistakes.v1';
+
+  // The first name labels the existing, anonymous browser records.
+  function learnerProfile(saved, requested) {
+    const names = Array.isArray(saved?.names) ? saved.names.filter(n => typeof n === 'string' && n.trim()) : [];
+    const name = requested?.trim().slice(0, 24) || (names.includes(saved?.active) ? saved.active : names[0]) || '';
+    if (name && !names.includes(name)) names.push(name);
+    return { names, active: name, suffix: names.indexOf(name) > 0 ? ':' + name : '' };
+  }
+
+  // One record per question. A correction changes the latest answer but keeps the mistake.
+  function notebook(saved, practice, paper) {
+    const records = new Map();
+    const valid = (q, v) => Number.isInteger(v) && v >= 0 && v < q.choices.length;
+    function record(q, value, at = Date.now()) {
+      const prev = records.get(q.id);
+      if (!valid(q, value) || (!prev && value === q.answer)) return;
+      const wrong = value !== q.answer;
+      records.set(q.id, {
+        count: (prev?.count || 0) + Number(wrong), last: value,
+        lastWrong: wrong ? value : prev.lastWrong, at: wrong ? at : prev.at,
+      });
+    }
+    for (const q of bank) {
+      const row = saved?.[q.id];
+      if (Number.isSafeInteger(row?.count) && row.count > 0 && valid(q, row.last) &&
+          valid(q, row.lastWrong) && row.lastWrong !== q.answer) {
+        records.set(q.id, row);
+      } else {
+        // Earlier versions kept only the latest choice, without an attempt date.
+        if (practice?.[q.id] !== q.answer) record(q, practice?.[q.id], 0);
+        if (Number.isInteger(paper?.score) && paper.ids?.includes(q.id) && paper[q.id] !== q.answer)
+          record(q, paper[q.id], 0);
+      }
+    }
+    const items = () => bank.filter(q => records.has(q.id)).sort((a,b) => {
+      const x = records.get(a.id), y = records.get(b.id);
+      return Number(x.last === a.answer) - Number(y.last === b.answer) || y.at - x.at;
+    });
+    return { record, items, get: q => records.get(q.id), serialize: () => Object.fromEntries(records) };
+  }
 
   function shuffle(items) {
     const out = items.slice();
@@ -10436,7 +10489,7 @@ const ChoiceQuiz = (() => {
     return answers;
   }
 
-  function session(saved, paper = null) {
+  function session(saved, paper = null, onGrade = () => {}) {
     const answers = readAnswers(saved);
     let score = null;
     let scope, base, list, index, retry;
@@ -10446,18 +10499,18 @@ const ChoiceQuiz = (() => {
     const drafting = () => scope === 'mock' && score === null;
     const wrong = q => !drafting() && answered(q) && answers.get(q.id) !== q.answer;
     const status = q => !answered(q) ? '미응답' : drafting() ? '선택' : wrong(q) ? '오답' : '정답';
-    function start(review = false) {
+    function start(review = false, includeCorrect = false) {
       pending.clear();
-      list = review ? base.filter(wrong) : base;
+      list = review && !includeCorrect ? base.filter(wrong) : base;
       retry = review && list.length > 0;
       if (retry) list.forEach(q => pending.add(q.id));
       else list = base;
       index = Math.max(0, list.findIndex(q => !answered(q)));
     }
-    function select(key) {
+    function select(key, items) {
       if (scope === key) return;
       scope = key;
-      base = scope === 'mock' ? paper : questions(scope);
+      base = items || (scope === 'mock' ? paper : questions(scope));
       start();
     }
     function grade(value) {
@@ -10465,10 +10518,12 @@ const ChoiceQuiz = (() => {
       if ((!drafting() && answered(q)) || !Number.isInteger(value) || value < 0 || value >= q.choices.length) return;
       answers.set(q.id, value);
       pending.delete(q.id);
+      if (!drafting()) onGrade(q, value);
     }
     function submit() {
       if (!drafting() || !base.every(answered)) return;
       score = 2 * base.filter(q => answers.get(q.id) === q.answer).length;
+      base.forEach(q => onGrade(q, answers.get(q.id)));
       index = Math.max(0, base.findIndex(wrong));
     }
     function reset() {
@@ -10479,7 +10534,7 @@ const ChoiceQuiz = (() => {
     function state() {
       const q = list[index];
       const done = list.filter(answered).length, misses = list.filter(wrong).length;
-      return { scope, list, index, retry, q, done, misses, score, drafting: drafting(), selected: answered(q) ? answers.get(q.id) : null };
+      return { scope, list, index, retry, q, done, misses, score, drafting: drafting(), selected: q && answered(q) ? answers.get(q.id) : null };
     }
     if (paper) {
       select('mock');
@@ -10490,10 +10545,10 @@ const ChoiceQuiz = (() => {
       go: i => { if (list[i]) index = i; } };
   }
 
-  function mockSession(saved) {
+  function mockSession(saved, onGrade) {
     const items = Array.isArray(saved?.ids) ? saved.ids.map(id => bank.find(q => q.id === id)) : [];
     return items.length === 28 && items.every(Boolean) && new Set(items).size === 28
-      ? session(saved, items) : session(null, makePaper());
+      ? session(saved, items, onGrade) : session(null, makePaper(), onGrade);
   }
 
   let activate;
@@ -10504,16 +10559,48 @@ const ChoiceQuiz = (() => {
     function load(key) {
       try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
     }
-    const practice = session(load(storageKey));
-    let mock = mockSession(load(mockKey)), quiz = practice;
-    const saveNote = h('span', { class: 'caption' }, '이 브라우저에 풀이 기록이 저장됩니다.');
+    let profile, book, practice, mock, quiz;
+    const saveNote = h('span', { class: 'caption' }, '기록은 이 기기의 현재 브라우저에만 저장됩니다.');
+    function write(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); }
+      catch { saveNote.textContent = '저장할 수 없어요. 창을 닫으면 새 기록이 사라집니다.'; }
+    }
+    function switchLearner(name) {
+      profile = learnerProfile(load(learnerKey) || profile, name);
+      const { suffix, active, names } = profile;
+      if (active) write(learnerKey, { active, names });
+      const answers = load(storageKey + suffix), paper = load(mockKey + suffix);
+      book = notebook(load(mistakesKey + suffix), answers, paper);
+      practice = session(answers, null, book.record);
+      mock = mockSession(paper, book.record);
+      write(mistakesKey + suffix, book.serialize());
+      badge.textContent = active || '이름 지정';
+      nameInput.value = active;
+      suggestions.replaceChildren(...names.map(value => h('option', { value })));
+    }
     function save() {
-      try { localStorage.setItem(quiz === mock ? mockKey : storageKey, JSON.stringify(quiz.serialize())); }
-      catch { saveNote.textContent = '이 브라우저에서는 창을 닫으면 기록이 사라집니다.'; }
+      if (quiz === mock || quiz === practice)
+        write((quiz === mock ? mockKey : storageKey) + profile.suffix, quiz.serialize());
+      write(mistakesKey + profile.suffix, book.serialize());
     }
 
     APP.scaffold(root, m, { lead: '' });
     const intro = root.querySelector('.lead');
+    const badge = h('summary', {});
+    const suggestions = h('datalist', { id: 'mc-learners' });
+    const nameInput = h('input', { type: 'text', maxlength: 24, required: true, placeholder: '이름', list: suggestions.id, 'aria-label': '학습자 이름' });
+    const profileMenu = h('details', { class: 'mc-learner' }, badge,
+      h('form', { onsubmit: e => {
+        e.preventDefault();
+        if (!nameInput.value.trim()) return;
+        const scope = quiz.state().scope;
+        switchLearner(nameInput.value);
+        profileMenu.open = false;
+        activate(scope);
+      } }, nameInput, suggestions, h('button', { type: 'submit', class: 'btn' }, '이름 적용')),
+      h('p', { class: 'caption' }, '처음 지정한 이름에 기존 기록을 연결해요. 다른 이름을 입력하면 풀이 기록이 분리돼요.'));
+    const bookLink = h('a', { class: 'mc-book-link', href: '#mcq/mistakes' });
+    const learnerBar = h('div', { class: 'mc-learner-bar' }, profileMenu, bookLink);
     const quick = h('nav', { class: 'mc-sets', 'aria-label': '복습할 범위' },
       Object.entries({ mock: '모의고사', all: '전체', exam: '서답형 주제', focus: '녹음 복습' }).map(([key, text]) =>
         h('a', { href: key === 'all' ? '#mcq' : '#mcq/' + key, 'data-set': key },
@@ -10540,7 +10627,7 @@ const ChoiceQuiz = (() => {
       h('summary', {}, '서답형 11개 주제 보기 · 각 4점'),
       h('p', {}, '아래 주제는 객관식으로도 연습할 수 있어요. 서답형을 준비할 때는 계산 과정도 종이에 적어 보세요.'),
       h('ol', {}, written.map(g => h('li', {}, h('a', { href: '#mcq/' + g.key, onclick: () => { guide.open = false; } }, g.title)))));
-    root.append(guide, h('div', { class: 'mc-top' }, quick, h('label', { for: select.id, class: 'quiz-sr' }, '단원별로 풀기'), select, tools),
+    root.append(learnerBar, guide, h('div', { class: 'mc-top' }, quick, h('label', { for: select.id, class: 'quiz-sr' }, '단원별로 풀기'), select, tools),
       h('div', { class: 'mc-layout' }, question, overview));
     function flowPath({ nodes, capacity, flow }) {
       const label = capacity.map((c, i) =>
@@ -10565,12 +10652,18 @@ const ChoiceQuiz = (() => {
     function draw() {
       const { scope, list, index, retry, q, done, misses, selected, drafting, score } = quiz.state();
       const graded = !drafting && selected !== null, complete = done === list.length;
-      const current = lesson(q.topic);
+      const inBook = scope === 'mistakes';
+      const history = book.items();
+      const fixed = history.filter(item => book.get(item).last === item.answer).length;
+      bookLink.textContent = '오답 노트 ' + history.length + '문항';
+      bookLink.setAttribute('aria-current', inBook ? 'page' : 'false');
       const total = list.length;
       const tab = scope.startsWith('written') ? 'exam' : scope;
-      select.value = [...quick.children].some(link => link.dataset.set === scope) ? '' : scope;
+      select.value = inBook || [...quick.children].some(link => link.dataset.set === scope) ? '' : scope;
       for (const link of quick.children) link.setAttribute('aria-current', link.dataset.set === tab ? 'page' : 'false');
-      intro.textContent = scope === 'mock'
+      intro.textContent = inBook
+        ? '단원별 연습과 제출한 모의고사에서 틀린 문제를 모았어요. 다시 맞혀도 오답 노트에는 남아요.'
+        : scope === 'mock'
         ? '연습용으로 4장과 5장에서 14문항씩 뽑았어요. 답은 제출 전까지 바꿀 수 있어요. 제출하면 56점 만점으로 채점해요.'
         : tab === 'exam'
         ? '공지에 나온 서답형 주제를 4지선다로 복습해요. 실제 서답형은 11문항으로 총 44점이에요.'
@@ -10578,10 +10671,18 @@ const ChoiceQuiz = (() => {
           ? '수업에서 짚은 내용을 모았어요. 채점하면 관련 녹음의 시각을 볼 수 있어요.'
           : '보기를 하나 고른 뒤 채점하세요. 단원별 풀이 기록은 서로 공유해요. 모의고사는 따로 저장해요.';
       tools.replaceChildren();
+      if (inBook && !total) {
+        question.replaceChildren(h('h2', {}, '아직 틀린 문제가 없어요.'),
+          h('a', { class: 'btn mc-link', href: '#mcq' }, '객관식 풀기 →'));
+        overview.replaceChildren(h('h3', {}, '오답 노트'), saveNote);
+        return;
+      }
+      const current = lesson(q.topic);
+      if (inBook && !retry) tools.append(button('기록 전체 다시 풀기', () => { quiz.start(true, true); go(0); }));
       if (retry) tools.append(button('복습 끝내기', () => { quiz.start(); draw(); }));
       if (scope === 'mock') tools.append(button('새 모의고사', () => {
         if (done && !confirm('이번 모의고사 기록을 지우고 새 28문항을 뽑을까요? 단원별 기록은 유지됩니다.')) return;
-        quiz = mock = mockSession(); save(); go(0);
+        quiz = mock = mockSession(null, book.record); save(); go(0);
       }));
       if (!drafting && (!retry || complete)) tools.append(button('오답 다시 풀기 · ' + misses, () => {
         quiz.start(true); go(0);
@@ -10608,11 +10709,16 @@ const ChoiceQuiz = (() => {
         feedback.className = 'mc-feedback';
         feedback.append(h('b', { class: correct ? 'mc-ok' : 'mc-bad' }, correct ? '정답입니다.' : '오답입니다. 정답은 ' + (q.answer + 1) + '번입니다.'),
           h('p', {}, q.why), h('div', { class: 'mc-ref' }, h('span', {}, q.ref), h('a', { href: '#' + q.topic }, '관련 실습 보기 →')));
+        const row = book.get(q);
+        if (row) feedback.append(h('p', { class: 'mc-history' },
+          '누적 오답 ' + row.count + '회 · 마지막 오답 ' + (row.lastWrong + 1) + '번',
+          row.at ? ' · ' + new Date(row.at).toLocaleDateString('ko-KR') : '',
+          row.last === q.answer ? ' · 다시 맞힘' : ''));
         const cue = byId.get(q.id);
         if (cue) feedback.append(h('div', { class: 'mc-cue' },
           h('b', {}, '수업에서 다룬 내용'), ' · ', cue.at,
           cue.note && h('div', {}, cue.note)));
-        if (complete) feedback.append(h('p', { class: 'mc-summary' }, (retry ? '오답 복습' : '선택한 범위') + ' 완료 · ' + total + '문항 중 ' + (done - misses) + '문항 정답'));
+        if (complete && (!inBook || retry)) feedback.append(h('p', { class: 'mc-summary' }, (retry ? '오답 복습' : '선택한 범위') + ' 완료 · ' + total + '문항 중 ' + (done - misses) + '문항 정답'));
       } else if (!drafting) actions.append(check);
       else if (complete) actions.append(button('28문항 제출', () => {
         quiz.submit(); save(); go(quiz.state().index);
@@ -10653,7 +10759,7 @@ const ChoiceQuiz = (() => {
       }
       question.append(form);
       const reset = button('이 범위의 기록 지우기', () => {
-        if (!confirm('선택한 범위의 풀이 기록을 지울까요? 다른 범위에 공유된 같은 문항의 기록도 지워집니다.')) return;
+        if (!confirm('선택한 범위의 풀이 기록을 지울까요? 같은 문제를 공유하는 범위도 초기화됩니다. 오답 노트는 유지됩니다.')) return;
         quiz.reset(); save(); draw();
       });
       const markers = list.map((item, i) => {
@@ -10669,9 +10775,28 @@ const ChoiceQuiz = (() => {
         h('div', { class: 'mc-stats' }, h('span', { class: 'mc-ok' }, '정답 ' + (done - misses)),
           h('span', { class: 'mc-bad' }, '오답 ' + misses), h('span', {}, '미응답 ' + (total - done))),
         track, saveNote);
-      if (!retry && done > 0 && scope !== 'mock') overview.append(reset);
+      if (inBook && !retry) {
+        overview.querySelector('h3').textContent = '오답 노트 · ' + total + '문항';
+        overview.querySelector('progress').remove();
+        overview.querySelector('.mc-stats').replaceChildren(
+          h('span', { class: 'mc-bad' }, '복습 필요 ' + (total - fixed)),
+          h('span', { class: 'mc-ok' }, '다시 맞힘 ' + fixed));
+        overview.append(h('p', { class: 'caption' }, '여기서 다시 푼 결과는 오답 노트에만 반영돼요.'));
+      } else if (!retry && done > 0 && scope !== 'mock') overview.append(reset);
     }
     activate = scope => {
+      const [key, params] = (scope || '').split('?');
+      const name = new URLSearchParams(params).get('name');
+      if (!profile || name) switchLearner(name);
+      scope = key;
+      if (name) window.history.replaceState(null, '', '#mcq/' + key);
+      if (scope === 'mistakes') {
+        const items = book.items();
+        quiz = session(Object.fromEntries(items.map(q => [q.id, book.get(q).last])), null, book.record);
+        quiz.select(scope, items);
+        draw();
+        return;
+      }
       quiz = scope === 'mock' ? mock : practice;
       if (quiz === mock) save();
       else {
@@ -10685,7 +10810,7 @@ const ChoiceQuiz = (() => {
   if (typeof APP !== 'undefined') APP.mod({ id: 'mcq', ch: 'practice', num: '연습', title: '객관식 문제',
     src: '4장 해리스 코너부터 5장 끝까지 · 객관식 28문항 × 2점 · 서답형 11문항 × 4점',
     blurb: '단원별로 풀고 틀린 문제만 복습하세요.', mount, activate: scope => activate(scope) });
-  return { bank, chapters, cues, written, count, session, mockSession };
+  return { bank, chapters, cues, written, count, session, mockSession, learnerProfile, notebook };
 })();
 if (typeof module !== 'undefined') module.exports = ChoiceQuiz;
 
