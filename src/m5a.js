@@ -39,7 +39,7 @@ const SEG5UI = (() => {
 
   // ================= 5.1 principle =================
   APP.mod({
-    id: 'seg51', ch: '5', num: '5.1', title: '영상 분할의 원리', src: '5강 p.1–6 · 식 (5.1), 그림 5-1·5-2',
+    id: 'seg51', ch: '5', num: '5.1', title: '영상 분할의 원리', src: '5장 PDF 3~8쪽 (슬라이드 1~6쪽) · 식 (5.1), 그림 5-1·5-2',
     blurb: '식 (5.1)의 네 조건을 직접 칠해 보며 확인. 저분할·과분할의 딜레마와 5장 전체 흐름.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -103,7 +103,7 @@ const SEG5UI = (() => {
 
   // ================= 5.2.1 double-threshold Otsu, adaptive thresholding =================
   APP.mod({
-    id: 'otsu2', ch: '5', num: '5.2.1', title: '이중 임계값 오츄와 적응적 임계화', src: '5강 p.8–10 · 식 (5.2)–(5.4), 알고리즘 5-1, 그림 5-3·5-4', star: true,
+    id: 'otsu2', ch: '5', num: '5.2.1', title: '이중 임계값 오츄와 적응적 임계화', src: '5장 PDF 10~12쪽 (슬라이드 8~10쪽) · 식 (5.2)–(5.4), 알고리즘 5-1, 그림 5-3·5-4', star: true,
     blurb: '(t₁, t₂) 모든 쌍의 부류간 분산을 계산해 최댓값으로 삼진화. 전역 임계화의 한계와 적응적 임계화.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -185,7 +185,7 @@ const SEG5UI = (() => {
 
   // ================= 5.2.2 k-means =================
   APP.mod({
-    id: 'kmeans', ch: '5', num: '5.2.2', title: 'k-means 군집화', src: '5강 p.11–13 · 알고리즘 5-2, 그림 5-5·5-6', star: true,
+    id: 'kmeans', ch: '5', num: '5.2.2', title: 'k-means 군집화', src: '5장 PDF 13~15쪽 (슬라이드 11~13쪽) · 알고리즘 5-2, 그림 5-5·5-6', star: true,
     blurb: '화소를 색 공간의 점으로 보고 “가장 가까운 중심에 배정 → 평균으로 중심 갱신”을 반복.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -263,7 +263,7 @@ const SEG5UI = (() => {
   // ================= 5.2.3 split and merge =================
   const FIG57 = (() => { const b = Array.from({ length: 8 }, () => new Array(8).fill(0)); b[1][1] = 1; b[2][3] = b[3][3] = 1; for (let y = 4; y < 8; y++) for (let x = 4; x < 8; x++) b[y][x] = 1; b[4][2] = b[4][3] = b[5][2] = b[5][3] = 1; return b; })();
   APP.mod({
-    id: 'splitmerge', ch: '5', num: '5.2.3', title: '분할합병과 4진 트리', src: '5강 p.14–15 · 알고리즘 5-3, 그림 5-7', star: true,
+    id: 'splitmerge', ch: '5', num: '5.2.3', title: '분할합병과 4진 트리', src: '5장 PDF 16~17쪽 (슬라이드 14~15쪽) · 알고리즘 5-3, 그림 5-7', star: true,
     blurb: 'Q(r)가 거짓이면 넷으로 나누고(4진 트리), 이웃한 두 영역을 합쳐도 Q가 참이면 합병.',
     mount(root, m) {
       APP.scaffold(root, m, {

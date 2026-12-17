@@ -32,7 +32,10 @@ const APP = (() => {
       slidebar(),
       h('p', { class: 'lead', html: '각 페이지는 <b>① 강의자료의 수식</b>, <b>② 값을 직접 바꿀 수 있는 시각화</b>, <b>③ 교재 의사 코드와 한 줄씩 맞춰 보는 단계 실행기</b>로 되어 있습니다. 단계 실행기는 Python Tutor처럼 ◀ ▶ 버튼(또는 키보드 ← →)으로 한 단계씩 움직이며, 지금 실행 중인 코드 줄이 노란색으로 표시되고 변수 값과 호출 스택이 함께 바뀝니다. 격자의 숫자는 대부분 클릭해서 바꿀 수 있습니다.' }),
     );
-    root.append(h('p', {}, h('a', { class: 'btn mc-link', href: '#mcq' }, '기말 대비 객관식 풀기 · 해리스 코너부터 5장까지 →')));
+    root.append(h('div', { class: 'practice-jump' },
+      h('a', { class: 'btn mc-link', href: '#mcq/mock' }, '기말 모의고사 · 객관식 28문항 →'),
+      h('a', { class: 'btn mc-link', href: '#mcq/exam' }, '서답형 11개 주제 복습'),
+      h('a', { class: 'btn mc-link', href: '#mcq' }, '객관식 전체 보기')));
     const FLOW = [
       ['2강', '영상처리', '화소 값을 다듬는다', '히스토그램·이진화·필터(컨볼루션)·모폴로지 — 뒤의 모든 장이 쓰는 기본 도구', 'hist'],
       ['3강', '에지 검출', '밝기가 급변하는 곳을 찾는다', '미분 → 가우시안·LOG → 캐니 → 에지를 선분으로 (허프·RANSAC)', 'deriv'],
@@ -129,7 +132,7 @@ const APP = (() => {
     coloredge: { items: [
       '방법은 두 가지로 소개됐다: RGB 채널마다 에지를 구해 <b>OR로 합치기</b>(한 채널이라도 에지면 에지), 채널별 변화량을 함께 쓰는 <b>디 젠조</b> 방법.',
       '명암 차이가 없어도 <b>색 차이</b>로 생기는 경계를 잡을 수 있다는 것이 핵심.',
-      '<b>컬러 에지는 개념만 알면 되고 시험 문제로는 내지 않겠다</b>고 했다 (전체 시험 범위는 미확정).',
+      '<b>컬러 에지는 개념만 알면 되고 시험 문제로는 내지 않겠다</b>고 했다.',
     ] },
     spta: { items: [
       '실제 에지는 여러 화소 두께로 나오므로, <b>연결을 끊지 않으면서</b> 폭을 줄이는 세선화가 필요하다.',
@@ -161,9 +164,9 @@ const APP = (() => {
   // exam focus card: what to be able to do by hand + one practice problem with a folded answer
   function insertExam(el, x) {
     const box = h('div', { class: 'card exam-focus' },
-      h('h3', {}, '시험 대비', h('small', {}, '출제 예상')),
+      h('h3', {}, '시험 대비', h('small', {}, '교안 복습')),
       h('ul', {}, x.points.map(t => h('li', { html: t }))),
-      h('div', { class: 'exam-q' }, h('b', {}, '예상 문제 '), h('span', { html: x.q })),
+      h('div', { class: 'exam-q' }, h('b', {}, '연습 문제 '), h('span', { html: x.q })),
       h('details', { class: 'exam-a' }, h('summary', {}, '정답 보기'), h('div', { html: x.a })));
     const after = el.querySelector('.flow5-why') || el.querySelector('.formula-card') || el.querySelector('.lead');
     if (after) after.after(box); else el.prepend(box);

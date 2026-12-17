@@ -9,7 +9,7 @@
   // Fig 5-16: edge strength at x is |f(x+1) − f(x)|; the last position has no value ('-') and is treated as the highest border
   const edge1 = f => f.map((v, i) => (i + 1 < f.length ? Math.abs(f[i + 1] - v) : Infinity));
   APP.mod({
-    id: 'watershed', ch: '5', num: '5.5', title: '워터셰드', src: '5강 p.39–41 · 알고리즘 5-9, 그림 5-16', star: true,
+    id: 'watershed', ch: '5', num: '5.5', title: '워터셰드', src: '5장 PDF 41~43쪽 (슬라이드 39~41쪽) · 알고리즘 5-9, 그림 5-16', star: true,
     blurb: '에지 강도 = 지형의 높이. 낮은 곳부터 물을 채우고 두 호수가 만나는 곳에 댐(= 분할 경계)을 쌓기.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -92,7 +92,7 @@
 
   // ================= 5.6.1 snake =================
   APP.mod({
-    id: 'snake', ch: '5', num: '5.6.1', title: '능동 외곽선 (스네이크)', src: '5강 p.43–49 · 식 (5.21)–(5.26), 알고리즘 5-10, 그림 5-17~5-19', star: true,
+    id: 'snake', ch: '5', num: '5.6.1', title: '능동 외곽선 (스네이크)', src: '5장 PDF 45~51쪽 (슬라이드 43~49쪽) · 식 (5.21)–(5.26), 알고리즘 5-10, 그림 5-17~5-19', star: true,
     blurb: '곡선 위 점마다 9개 후보 위치의 에너지를 재어 가장 낮은 곳으로 옮기기를 반복(Williams 탐욕 알고리즘).',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -169,7 +169,7 @@
   // ================= 5.6.2 graph cut =================
   const NET = { names: ['S', '1', '2', '3', '4', 'T'], pos: [[150, 20], [60, 110], [240, 110], [60, 280], [240, 280], [150, 370]], edges: [[0, 1, 7], [0, 2, 2], [1, 3, 4], [1, 2, 1], [3, 4, 1], [2, 4, 4], [3, 5, 2], [4, 5, 5]] };
   APP.mod({
-    id: 'graphcut', ch: '5', num: '5.6.2', title: '그래프 절단 (최소 절단)', src: '5강 p.50–54 · 식 (5.27)–(5.29), 알고리즘 5-11, 예제 5-2, 그림 5-20~5-23', star: true,
+    id: 'graphcut', ch: '5', num: '5.6.2', title: '그래프 절단 (최소 절단)', src: '5장 PDF 52~56쪽 (슬라이드 50~54쪽) · 식 (5.27)–(5.29), 알고리즘 5-11, 예제 5-2, 그림 5-20~5-23', star: true,
     blurb: '최대 흐름 = 최소 절단. 화소 + S·T 그래프에 사용자의 물체/배경 표시를 넣고 최소 절단으로 오리기.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -277,7 +277,7 @@
 
   // ================= 5.7 choosing an algorithm =================
   APP.mod({
-    id: 'segcmp', ch: '5', num: '5.7', title: '알고리즘 선택과 5장 흐름 정리', src: '5강 p.56–57 · 그림 5-24, 5장 요약',
+    id: 'segcmp', ch: '5', num: '5.7', title: '알고리즘 선택과 5장 흐름 정리', src: '5장 PDF 58~59쪽 (슬라이드 56~57쪽) · 그림 5-24, 5장 요약',
     blurb: '같은 영상에 5장의 모든 방법을 돌려 나란히 비교. 데이터베이스·벤치마킹·과적합.',
     mount(root, m) {
       APP.scaffold(root, m, {

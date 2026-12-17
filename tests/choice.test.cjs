@@ -4,16 +4,16 @@ const CV = require('../src/lib.js');
 for (const unit of ['4a', '4b', '5a', '5b']) global['CHOICE' + unit.toUpperCase()] = require('../src/choice' + unit + '.js');
 const SEG = require('../src/lib5.js');
 const WS3D = require('../src/ws3d.js');
-const { bank, chapters, cues, count, session } = require('../src/choice.js');
+const { bank, chapters, cues, count, session, mockSession, written } = require('../src/choice.js');
 const get = id => bank.find(q => q.id === id);
 const correct = q => q.choices[q.answer];
 
 test('Lecture questions are unique and have one keyed choice, a reference and a rationale', () => {
-  assert.equal(bank.length, 94);
+  assert.equal(bank.length, 112);
   assert.equal(new Set(bank.map(q => q.id)).size, bank.length);
   assert.equal(new Set(bank.map(q => q.prompt)).size, bank.length);
   for (const [chapter, items] of Object.entries(chapters)) {
-    assert.equal(items.length, chapter === '4' ? 46 : 48);
+    assert.equal(items.length, chapter === '4' ? 52 : 60);
     for (const q of items) {
       assert.ok(q.topic && q.prompt && q.why);
       assert.match(q.ref, chapter === '4' ? /^4강 \d+(~\d+)?쪽/ : /^5장 PDF \d+(~\d+)?쪽/);
@@ -55,7 +55,7 @@ test('Grading the whole bank shares results across lessons and chapters', () => 
   assert.equal(run.state().done, bank.length);
   assert.equal(run.state().misses, 0);
   run.select('locate');
-  assert.equal(run.state().done, 3);
+  assert.equal(run.state().done, count('locate'));
   run.reset();
   run.select('4');
   assert.equal(run.state().done, chapters[4].length - count('locate'));
@@ -86,7 +86,7 @@ test('Only incorrect answers enter review, stay hidden and persist until regrade
   assert.equal(run.state().done, 2);
 });
 
-test('Exam practice is a subset of the lecture selection with unique, valid recording cues', () => {
+test('Eleven written topics follow the announcement independently from recording cues', () => {
   const focus = cues.flatMap(c => c.ids);
   assert.equal(new Set(focus).size, 30);
   assert.equal(focus.length, count('focus'));
@@ -97,20 +97,66 @@ test('Exam practice is a subset of the lecture selection with unique, valid reco
   const run = session();
   run.select('exam');
   const exam = run.state().list;
-  assert.equal(exam.length, 8);
-  assert.ok(exam.every(q => focus.includes(q.id)));
-  assert.deepEqual([...new Set(exam.map(q => q.topic))], ['kmeans', 'watershed', 'graphcut']);
-  for (const id of ['otsu2-pairs', 'otsu2-variance', 'snake-image']) assert.equal(get(id), undefined);
-  for (const id of ['sift-refine', 'surf-octave', 'otsu2-objective', 'snake-sum', 'meanshift-converge']) {
-    assert.ok(focus.includes(id));
-    assert.ok(!exam.includes(get(id)));
+  assert.deepEqual(exam, written.flatMap(g => g.items));
+  assert.equal(new Set(exam).size, exam.length);
+  const examples = ['eigen-roots','harris-c','locate-map','scalespace-extremum','surf-stride',
+    'splitmerge-recursive','graph53-row','kmeans-reassign','meanshift-window','watershed-label','graphcut-network'];
+  assert.equal(written.length, examples.length);
+  written.forEach((group, i) => {
+    run.select(group.key);
+    assert.ok(run.state().list.includes(get(examples[i])));
+    assert.ok(group.items.every(q => chapters[i < 5 ? 4 : 5].includes(q)));
+  });
+  for (const id of ['sift-refine', 'otsu2-objective', 'snake-sum', 'graphcut-probability', 'ncut-score']) {
+    assert.ok(get(id) && !exam.includes(get(id)));
   }
+});
+
+test('Every paper covers all lessons with 14 questions per chapter and at most two per lesson', () => {
+  const topics = new Set(bank.map(q => q.topic));
+  for (let i = 0; i < 50; i++) {
+    const { list } = mockSession().state();
+    assert.equal(list.length, 28);
+    assert.equal(new Set(list).size, 28);
+    assert.deepEqual(new Set(list.map(q => q.topic)), topics);
+    for (const topic of topics) assert.ok(list.filter(q => q.topic === topic).length <= 2);
+    for (const items of Object.values(chapters)) assert.equal(list.filter(q => items.includes(q)).length, 14);
+  }
+});
+
+test('Drafts are editable, survive reloads and do not reveal results until submission', () => {
+  const run = mockSession();
+  const list = run.state().list;
+  run.grade(list[0].answer);
+  run.grade((list[0].answer+1)%4);
+  run.submit();
+  assert.equal(run.state().score, null);
+  assert.equal(run.status(list[0]), '선택');
+  const resumed = mockSession(run.serialize());
+  assert.deepEqual(resumed.state().list, list);
+  assert.equal(resumed.state().index, 1);
+  for (let i = 1; i < 28; i++) {
+    resumed.go(i);
+    resumed.grade(list[i].answer);
+  }
+  assert.equal(resumed.state().misses, 0);
+  resumed.submit();
+  assert.equal(resumed.state().score, 54);
+  assert.equal(resumed.state().misses, 1);
+  resumed.start(true);
+  assert.deepEqual(resumed.state().list, [list[0]]);
+  resumed.grade(list[0].answer);
+  const after = mockSession(resumed.serialize());
+  assert.equal(after.state().score, 54);
+  assert.equal(after.state().misses, 0);
+  assert.equal(after.state().drafting, false);
+  assert.equal(mockSession({ ids: Array(28).fill('old') }).state().done, 0);
 });
 
 test('Progress persists by ID across the revised bank and reviews, with retired items ignored', () => {
   const run = session({ 'otsu2-pairs': 0, 'susan-score': 1, 'harris-c': get('harris-c').answer });
   assert.deepEqual(Object.keys(run.serialize()), ['harris-c']);
-  run.select('exam');
+  run.select('written8');
   const q = run.state().q;
   run.grade((q.answer + 1) % 4);
   run.select('focus');
@@ -121,7 +167,7 @@ test('Progress persists by ID across the revised bank and reviews, with retired 
   run.select('kmeans');
   assert.equal(run.state().done, 1);
   assert.equal(run.state().misses, 0);
-  run.select('exam');
+  run.select('written8');
   run.reset();
   run.select('focus');
   assert.equal(run.state().done, 1);
@@ -184,4 +230,41 @@ test('Mean shift, the priority queue, the nine candidate totals and residual cap
     const delta = Math.min(...remaining);
     assert.equal(correct(item), [total + delta, remaining[edge] - delta].join(', '));
   }
+});
+
+test('New grids, scale selection, kernels and priority order match the lecture examples', () => {
+  const peaks = CV.localMax(get('locate-map').grids[0].cells, 5, 4);
+  assert.equal(correct(get('locate-map')), peaks.map(([y,x]) => '(' + (y+1) + ', ' + (x+1) + ')').join(', '));
+  const [s, yy, xx] = get('scalespace-extremum').table.map(row => row.slice(1));
+  const values = s.map((v,i) => v*v*Math.abs(yy[i]+xx[i]));
+  assert.deepEqual(values, [7,12,9,0]);
+  assert.equal(correct(get('scalespace-extremum')), 'σ=2, 응답 12');
+  assert.equal(SEG.parzen1D([1,2,3,5,6,7,8,9,12,14],7,4), 6/40);
+  assert.equal(correct(get('meanshift-parzen')), '6/40');
+  const path = SEG.meanShiftPath([0,2,4,5,6,7,10].map(x => [x]), [4], 2);
+  assert.equal(correct(get('meanshift-window')), path.slice(1,3).join(', '));
+  const { lab, steps } = SEG.meyer([get('watershed-label').table[1].slice(1)], {trace:true});
+  assert.deepEqual(lab[0], [1,1,0,2,2,2]);
+  assert.deepEqual(steps.slice(1).map(st => st.x+1), [2,5,4,3]);
+  assert.equal(correct(get('watershed-label')), '2 → 5, 댐 3');
+  const E = SEG.gridGraph(get('graph53-row').grid);
+  const row = [0,1,3,5,7].map(i => E.find(e => e.p === Math.min(4,i) && e.q === Math.max(4,i))?.w ?? '∞');
+  assert.equal(correct(get('graph53-row')), row.join(', '));
+});
+
+test('Flow matches the forward cut even when incoming capacities are larger', () => {
+  const item = get('graphcut-network');
+  const {sa,sb,ab,at,bt} = item.network;
+  const result = SEG.maxflow([[0,sa,sb,0],[0,0,ab,at],[0,0,0,bt],[0,0,0,0]],0,3);
+  assert.deepEqual(result.reach, [true,true,false,false]);
+  assert.equal(result.total, sb+ab+at);
+  assert.ok(result.total < at+bt);
+  assert.equal(correct(item), result.total + ', {s, a}');
+  const reverse = get('graphcut-direction');
+  assert.equal(+correct(reverse), reverse.network.sa+reverse.network.bt);
+  const cap = [[0,7,2,0,0,0],[0,0,1,4,0,0],[0,0,0,0,4,0],
+    [0,0,0,0,1,2],[0,0,0,0,0,5],[0,0,0,0,0,0]];
+  const cut = SEG.maxflow(cap,0,5);
+  assert.deepEqual(cut.reach,[true,true,false,true,false,false]);
+  assert.equal(correct(get('graphcut-residual-set')), '{S, 1, 3}');
 });

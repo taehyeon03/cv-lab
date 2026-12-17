@@ -685,3 +685,19 @@ table.data td.cur { background: var(--hl); }
   .mc-actions .btn { padding-inline: 7px; }
   .mc-option { padding: 11px 9px; gap: 8px; }
 }
+
+/* Final exam practice */
+.mc-guide { margin: 12px 0; font-size: 14px; }
+.mc-guide summary { color: var(--green); font-weight: 600; cursor: pointer; }
+.mc-guide ol { padding-left: 26px; columns: 2; }
+.mc-guide li { break-inside: avoid; padding: 4px; }
+.mc-guide a { color: var(--ink); text-underline-offset: 3px; }
+.mc-marker[data-status="선택"] { color: var(--surface); background: var(--ink); }
+.mc-network svg { display: block; margin: 0 auto 16px; max-width: 100%; height: auto; }
+.mc-table { white-space: nowrap; }
+@media(max-width:620px) {
+  .mc-guide ol { columns: 1; }
+  .mc-sets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mc-tools { flex-wrap: wrap; }
+  .mc-top select { flex-basis: 100%; max-width: 100%; }
+}

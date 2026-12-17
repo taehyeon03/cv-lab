@@ -13,15 +13,16 @@
       const y1 = Math.floor(e.p / 5), x1 = e.p % 5, y2 = Math.floor(e.q / 5), x2 = e.q % 5;
       const cx = (G.cx(x1) + G.cx(x2)) / 2, cy = (G.cy(y1) + G.cy(y2)) / 2, st = opt.style ? opt.style(e) : {};
       const val = opt.value ? opt.value(e) : e.w;
+      const half = Math.max(9, 3 + String(val).length * 3.4);
       if (st.line) items.push({ type: 'line', pts: [y1, x1, y2, x2], color: st.line, w: st.w || 3, dash: st.dash, op: st.op });
-      items.push({ type: 'raw', svg: `<rect x="${cx - 9}" y="${cy - 8}" width="18" height="16" rx="3" fill="var(--surface)" stroke="${st.stroke || 'none'}" stroke-width="2"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="${st.text || 'var(--neg)'}" font-weight="${st.bold ? 700 : 400}">${val}</text>` });
+      items.push({ type: 'raw', svg: `<rect x="${cx - half}" y="${cy - 8}" width="${2 * half}" height="16" rx="3" fill="var(--surface)" stroke="${st.stroke || 'none'}" stroke-width="2"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="${st.text || 'var(--neg)'}" font-weight="${st.bold ? 700 : 400}">${UI.esc(String(val))}</text>` });
     }
     G.overlay(items);
   }
 
   // ================= 5.3 graph representation (Example 5-1) =================
   APP.mod({
-    id: 'graph53', ch: '5', num: '5.3', title: '영상의 그래프 표현', src: '5강 p.17–19 · 식 (5.5), 예제 5-1, 그림 5-8',
+    id: 'graph53', ch: '5', num: '5.3', title: '영상의 그래프 표현', src: '5장 PDF 19~21쪽 (슬라이드 17~19쪽) · 식 (5.5), 예제 5-1, 그림 5-8',
     blurb: '화소 = 노드, 이웃 화소 쌍 = 에지(가중치 = 명암 차이). 25×25 인접 행렬이 대각선 띠인 희소행렬이 되는 이유.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -33,17 +34,31 @@
       const G = UI.GridView({ rows: 5, cols: 5, cs: 64, fs: 15, label: '5×5 영상', cell: (y, x) => ({ t: f[y][x], sub: vName(y * 5 + x), cls: sel === y * 5 + x ? 'cur' : '' }), onClick: (y, x, e) => { if (e.shiftKey) { f[y][x] = (f[y][x] + 1) % 10; } else sel = sel === y * 5 + x ? null : y * 5 + x; draw(); } });
       const matBox = h('div', { style: { overflowX: 'auto' } }), info = h('div');
       function draw() {
-        const E = SEG.gridGraph(f, nb), val = e => (wmode === 'd' ? e.w : Math.exp(-e.w).toFixed(2).replace(/^0/, ''));
+        const E = SEG.gridGraph(f, nb), distance = wmode === 'd';
+        const similarity = v => v === 1 ? '1' : v < 0.01 ? '<.01' : v.toFixed(2).slice(1);
+        const val = e => distance ? e.w : similarity(Math.exp(-e.w));
         G.draw();
         edgeOverlay(G, E, { value: val, style: e => (sel !== null && (e.p === sel || e.q === sel) ? { stroke: 'var(--orange)', bold: true, text: 'var(--ink)' } : {}) });
         const n = 25, M = Array.from({ length: n }, () => new Array(n).fill(null));
         for (const e of E) M[e.p][e.q] = M[e.q][e.p] = wmode === 'd' ? e.w : Math.exp(-e.w);
         for (let i = 0; i < n; i++) M[i][i] = wmode === 'd' ? 0 : 1;
-        const gv = UI.GridView({ rows: n, cols: n, cs: 22, fs: 8, rowLabels: Array.from({ length: n }, (_, i) => vName(i)), colLabels: Array.from({ length: n }, (_, i) => i), label: '인접 행렬', cell: (y, x) => { const v = M[y][x]; const s = v === null ? { t: '·', color: 'var(--faint)' } : { t: wmode === 'd' ? v : v.toFixed(1).replace(/^0/, ''), bg: y === x ? 'var(--surface-2)' : 'color-mix(in srgb, var(--neg) 18%, var(--cell-bg))' }; if (sel !== null && (y === sel || x === sel)) s.cls = 'win'; return s; } });
+        const gv = UI.GridView({ rows: n, cols: n, cs: 22, fs: 8, rowLabels: Array.from({ length: n }, (_, i) => vName(i)), colLabels: Array.from({ length: n }, (_, i) => i), label: '인접 행렬', cell: (y, x) => { const v = M[y][x]; const s = v === null ? { t: '·', color: 'var(--faint)' } : { t: wmode === 'd' ? v : similarity(v), bg: y === x ? 'var(--surface-2)' : 'color-mix(in srgb, var(--neg) 18%, var(--cell-bg))' }; if (sel !== null && (y === sel || x === sel)) s.cls = 'win'; return s; } });
         gv.draw(); matBox.replaceChildren(gv.el);
         const filled = M.flat().filter(v => v !== null).length;
-        info.replaceChildren(h('dl', { class: 'kv' }, h('dt', {}, '노드 수 |V|'), h('dd', {}, '25'), h('dt', {}, '에지 수 |E|'), h('dd', {}, String(E.length)), h('dt', {}, '행렬 칸'), h('dd', {}, `625칸 중 ${filled}칸만 값 있음 (${(filled / 625 * 100).toFixed(0)}%)`), h('dt', {}, 'w₆,₇ / w₇,₈'), h('dd', {}, `${E.find(e => e.p === 6 && e.q === 7).w} / ${E.find(e => e.p === 7 && e.q === 8).w}`)),
-          h('p', { class: 'caption', html: `거리로 보면 w₆,₇ = ${E.find(e => e.p === 6 && e.q === 7).w} > w₇,₈ = ${E.find(e => e.p === 7 && e.q === 8).w} 이므로 (v₆, v₇) 사이가 분할선이 될 가능성이 더 높습니다. 노드 v<sub>i</sub>의 이웃은 v<sub>i±1</sub>(좌우)과 v<sub>i±5</sub>(위아래)뿐이라 인접 행렬은 대각선 근처의 띠에만 값이 있는 <b>희소행렬</b>입니다. 8-이웃이면 v<sub>i±4</sub>, v<sub>i±6</sub>이 더해져 띠가 넓어집니다.` }));
+        const left = E.find(e => e.p === 6 && e.q === 7), right = E.find(e => e.p === 7 && e.q === 8);
+        const boundary = left.w === right.w ? '두 쌍의 명암 차이가 같습니다.' :
+          (left.w > right.w ? 'v₆와 v₇' : 'v₇과 v₈') + ' 사이의 명암 차이가 더 커서 경계가 될 가능성이 높습니다.';
+        info.replaceChildren(h('dl', { class: 'kv' },
+          h('dt', {}, '노드 수 |V|'), h('dd', {}, '25'),
+          h('dt', {}, '에지 수 |E|'), h('dd', {}, String(E.length)),
+          h('dt', {}, '행렬 칸'), h('dd', {}, `625칸 중 ${filled}칸에 값 표시 (대각선 포함)`),
+          h('dt', {}, distance ? '거리 d₆,₇ / d₇,₈' : '유사도 s₆,₇ / s₇,₈'),
+          h('dd', {}, [left, right].map(e => distance ? e.w : Math.exp(-e.w).toPrecision(3)).join(' / '))),
+          h('p', { class: 'caption' }, (distance ? '거리가 작을수록 비슷합니다. 점(·)은 ∞입니다. ' :
+            '유사도가 클수록 비슷합니다. 점(·)은 0입니다. 0.01보다 작은 양수는 <.01로 표시합니다. ') + boundary),
+          h('p', { class: 'caption' }, nb === 4 ? '상하좌우만 연결합니다. 행렬에서 연결된 이웃은 각 행에 최대 4개입니다.' :
+            '대각선도 연결합니다. 행렬에서 연결된 이웃은 각 행에 최대 8개입니다.'));
+
       }
       root.append(h('div', { class: 'card' }, h('div', { class: 'controls' }, UI.segmented([[4, '4-이웃 (r=1)'], [8, '8-이웃']], nb, v => { nb = v; draw(); }), UI.segmented([['d', '거리 d (식 5.5)'], ['s', '유사도 e^(−d)']], wmode, v => { wmode = v; draw(); }), h('button', { class: 'btn', type: 'button', onclick: () => { f = F58.map(r => r.slice()); draw(); } }, '예제 5-1 영상으로')),
         h('div', { class: 'row', style: { marginTop: '12px' } }, h('div', { class: 'col' }, h('span', { class: 'caption' }, '파란 숫자 = 에지 가중치 · 클릭: 노드 선택 · Shift+클릭: 명암 +1'), G.el, info), h('div', { class: 'col', style: { flex: '1 1 560px' } }, h('span', { class: 'caption' }, '25×25 인접 행렬 (그림 5-8(b)) — 선택한 노드의 행·열 음영'), matBox))));
@@ -53,7 +68,7 @@
 
   // ================= 5.3.1 minimum spanning tree (Felzenszwalb) =================
   APP.mod({
-    id: 'mst', ch: '5', num: '5.3.1', title: '최소 신장트리 분할 (Felzenszwalb)', src: '5강 p.20–23 · 식 (5.6)–(5.10), 알고리즘 5-4, 그림 5-9·5-10', star: true,
+    id: 'mst', ch: '5', num: '5.3.1', title: '최소 신장트리 분할 (Felzenszwalb)', src: '5장 PDF 22~25쪽 (슬라이드 20~23쪽) · 식 (5.6)–(5.10), 알고리즘 5-4, 그림 5-9·5-10', star: true,
     blurb: 'intra(C)·mult_intra로 “합쳐도 되는가”를 판정하며 작은 에지부터 합치는 탐욕 알고리즘.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -138,7 +153,7 @@
 
   // ================= 5.3.2 normalised cut =================
   APP.mod({
-    id: 'ncut', ch: '5', num: '5.3.2', title: '정규화 절단 (ncut)', src: '5강 p.24–27 · 식 (5.11)–(5.15), 알고리즘 5-5, 그림 5-11', star: true,
+    id: 'ncut', ch: '5', num: '5.3.2', title: '정규화 절단 (ncut)', src: '5장 PDF 26~29쪽 (슬라이드 24~27쪽) · 식 (5.11)–(5.15), 알고리즘 5-5, 그림 5-11', star: true,
     blurb: 'cut은 작은 조각을 좋아한다 → assoc로 나눈 ncut. 31가지 분할을 전부 재 보고, 고유 벡터로 근사해 찾기.',
     mount(root, m) {
       APP.scaffold(root, m, {
@@ -186,18 +201,19 @@
 
   // ================= 5.4 mean shift =================
   APP.mod({
-    id: 'meanshift', ch: '5', num: '5.4', title: '민시프트', src: '5강 p.29–37 · 식 (5.16)–(5.20), 알고리즘 5-6~5-8, 그림 5-13~5-15', star: true,
+    id: 'meanshift', ch: '5', num: '5.4', title: '민시프트', src: '5장 PDF 31~39쪽 (슬라이드 29~37쪽) · 식 (5.16)–(5.20), 알고리즘 5-6~5-8, 그림 5-13~5-15', star: true,
     blurb: '샘플이 밀집된 쪽으로 반복 이동해 봉우리(모드)를 찾기. 1차원 → 2차원 → 영상(5차원).',
     mount(root, m) {
       APP.scaffold(root, m, {
-        lead: '30쪽 파젠 창은 현재 위치 주변의 샘플을 가중치로 더해 <b>밀도 p(x)</b>를 구합니다. 31쪽 민시프트는 같은 창의 샘플을 가중 평균해 <b>다음 중심 y<sub>t+1</sub></b>을 구합니다. 모든 샘플에서 출발해 이동을 반복한 뒤, 가까운 수렴점에 도착한 샘플을 한 군집으로 묶습니다.',
+        lead: 'PDF 32쪽의 파젠 창은 현재 위치 주변의 샘플을 가중치로 더해 <b>밀도 p(x)</b>를 구합니다. PDF 33쪽의 민시프트는 같은 창의 샘플을 가중 평균해 <b>다음 중심 y<sub>t+1</sub></b>을 구합니다. 모든 샘플에서 출발해 이동을 반복한 뒤, 가까운 수렴점에 도착한 샘플을 한 군집으로 묶습니다.',
         formulas: [
           [R`$$p(\mathbf{x})=\frac{1}{nh^d}\sum_{i=1}^{n}k\Big(\frac{\mathbf{x}-\mathbf{x}_i}{h}\Big)$$`, '식 (5.16) 파젠 창'],
+          [R`$$k(u)=\begin{cases}1,&\lVert u\rVert\le 1\\0,&\lVert u\rVert>1\end{cases}\qquad u=\frac{x-x_i}{h}$$`, '식 (5.17) 평평한 커널 · 1차원에서는 [x−h, x+h]'],
           [R`$$\mathbf{y}_{t+1}=\frac{\sum_i \mathbf{x}_i\,k\big(\frac{\mathbf{x}_i-\mathbf{y}_t}{h}\big)}{\sum_i k\big(\frac{\mathbf{x}_i-\mathbf{y}_t}{h}\big)},\qquad \mathbf{m}(\mathbf{y}_t)=\mathbf{y}_{t+1}-\mathbf{y}_t$$`, '식 (5.18)(5.19)'],
           [R`$$\mathbf{x}=(\mathbf{x}^s,\mathbf{x}^r)=(y,\,x,\,L,\,u,\,v)$$`, '식 (5.20) 영상의 5차원 공간'],
         ],
       });
-      SEG5UI.flow(root, m, { prev: 'k-means(5.2.2)는 k를 정해야 하고, 둥근 군집만 잘 찾고, 위치를 무시했습니다.', idea: '각 점이 스스로 <b>밀도가 높은 쪽으로 언덕을 오르게</b> 합니다. 군집 수는 자동, 모양 가정 없음(비모수적), 매개변수는 커널 폭 h 하나. 영상에서는 위치와 색을 함께 쓴 5차원 (y, x, L, u, v)에서 실행합니다.', next: '모든 화소가 수렴할 때까지 창 안 탐색을 반복해 느립니다. 에지 강도를 지형으로 보고 물을 채우는, 전혀 다른 비유 → 5.5 워터셰드.' });
+      SEG5UI.flow(root, m, { prev: 'k-means(5.2.2)는 k를 정해야 하고, 둥근 군집만 잘 찾고, 위치를 무시했습니다.', idea: '각 점이 스스로 <b>밀도가 높은 쪽으로 언덕을 오르게</b> 합니다. 군집 수는 자동, 모양 가정 없음(비모수적), 기본 알고리즘의 매개변수는 대역폭 h 하나. 영상에서는 위치와 색을 함께 쓴 5차원 (y, x, L, u, v)에서 실행합니다.', next: '모든 화소가 수렴할 때까지 창 안 탐색을 반복해 느립니다. 에지 강도를 지형으로 보고 물을 채우는, 전혀 다른 비유 → 5.5 워터셰드.' });
       // (1) 1-D: Parzen estimate and one mean-shift path (Fig 5-13, 5-14)
       const clusters1 = [1.0, 1.4, 1.7, 2.0, 2.1, 2.3, 2.6, 3.4, 5.6, 6.0, 6.2, 6.3, 6.5, 6.7, 7.1, 8.4];
       const exercise1 = [0, 1, 2, 3, 4, 10];
@@ -389,7 +405,7 @@
             st.bar, windowInfo, h('div', { class: 'mshift-calcs' }, densityCalc, shiftCalc), comparison,
             h('details', { class: 'mshift-details' },
               h('summary', {}, '차원의 저주 · 어떤 계산을 5차원 전체에 반복하나요?'),
-              h('p', {}, '30쪽의 파젠 창 식 (5.16)을 전체 격자에 적용하는 계산입니다. 각 격자점 x에서 모든 샘플 xᵢ의 커널 가중치를 합산하고 p(x)를 하나 저장합니다. 축마다 32개 위치를 쓰면 1차원은 32개, 2차원은 1,024개, 5차원 (y, x, L, u, v)은 32⁵ = 33,554,432개입니다. 샘플 수가 그대로면 창 주변의 샘플도 희소해집니다.'),
+              h('p', {}, 'PDF 32쪽의 파젠 창 식 (5.16)을 전체 격자에 적용하는 계산입니다. 각 격자점 x에서 모든 샘플 xᵢ의 커널 가중치를 합산하고 p(x)를 하나 저장합니다. 축마다 32개 위치를 쓰면 1차원은 32개, 2차원은 1,024개, 5차원 (y, x, L, u, v)은 32⁵ = 33,554,432개입니다. 샘플 수가 그대로면 창 주변의 샘플도 희소해집니다.'),
               h('p', {}, '31쪽의 식 (5.18)·(5.19)와 알고리즘 5-6은 샘플에서 출발해 현재 중심 yₜ 주변의 가중 평균을 반복합니다. 영상 분할인 알고리즘 5-7에서는 각 화소가 5차원 시작점이 되며, 위치와 색이 가까운 화소로부터 평균을 구합니다.'),
               h('p', { class: 'caption' }, '파란 곡선은 격자점에서 계산한 p(x)입니다. 회색 띠는 현재 창, 보라색 띠는 직전 창과의 겹침, 초록 선은 이동량입니다.'),
               h('div', { class: 'controls' }, UI.slider({ label: '밀도 격자점 수', min: 31, max: 361, step: 30, value: gridCount, id: 'mshift-grid-count', oninput: v => { gridCount = v; rebuildDensity(); draw1(); } })),
